@@ -16,11 +16,11 @@ Stocktalk is a non-custodial, natural-language DeFi assistant for official Coinb
 
 ## Supported Assets
 
-The database-backed token registry includes USDC, USDT, WETH, native ETH, cbBTC, WBTC, and the official Coinbase Tokenized Stocks AAPLc, NVDAc, METAc, GOOGLc, TSLAc, AMZNc, MSFTc, MSTRc, COINc, CRCLc, INTCc, SNDKc, and SPCXc. Swaps support the listed assets. LP quote tokens are USDC, USDT, WETH, cbBTC, and WBTC; native ETH is not an LP token. Aave supports USDC and WETH, while Morpho uses its configured isolated markets.
+The database-backed token registry includes 219+ official Coinbase Tokenized Stocks on Base (including AAPLc, NVDAc, METAc, GOOGLc, TSLAc, AMZNc, MSFTc, MSTRc, COINc, CRCLc, INTCc, SNDKc, SPCXc, ABNBc, AMDc, DISc, PLTRc, HOODc, NFLXc, and all other official B20 tokenized stocks fetched from the Coinbase Tokenized Stocks API), along with Coinbase wraps (cbBTC, cbETH, cbLTC, cbADA, cbDOGE, cbXRP, cbMEGA, cbHYPE, cbZEC), WBTC, WETH, native ETH, USDC, and USDT. Swaps support all listed assets. LP quote tokens are USDC, USDT, WETH, cbBTC, and WBTC. Aave supports USDC and WETH (with V4 Equities Hub for Mag-7 stocks), while Morpho uses its configured isolated markets.
 
 ## Architecture
 
-- Frontend: Jinja templates, vanilla JavaScript, Ethers.js, and responsive CSS.
+- Frontend: Jinja templates, vanilla JavaScript, Privy SDK, Ethers.js, and responsive CSS.
 - Backend: FastAPI application in `main.py`, with page, auth, chat, and action routers.
 - Agent: LangGraph and LangChain orchestration with an OpenRouter-backed model, deterministic protocol tools, and MCP tools.
 - Protocol services: Base RPC and transaction-building helpers under `services/`.
@@ -29,7 +29,7 @@ The database-backed token registry includes USDC, USDT, WETH, native ETH, cbBTC,
 ## Requirements
 
 - Python 3.10 or later
-- An injected EVM wallet on Base Mainnet for signing transactions
+- An EVM browser wallet on Base Mainnet (Coinbase Wallet, MetaMask, OKX, Rainbow, Rabby, etc.) connected via Privy
 - Git
 
 ## Setup

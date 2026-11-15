@@ -243,7 +243,6 @@ function initIndex() {
   const sendBtn = document.getElementById("send-btn");
   const walletBtn = document.getElementById("wallet-btn");
   const walletChoicePopup = document.getElementById("wallet-choice-popup");
-  const connectEmbeddedWallet = document.getElementById("connect-embedded-wallet");
   const connectExternalWallet = document.getElementById("connect-external-wallet");
   const connectCoinbaseWallet = document.getElementById("connect-coinbase-wallet");
   const connectOtherWallet = document.getElementById("connect-other-wallet");
@@ -257,10 +256,8 @@ function initIndex() {
   const historyClose = document.getElementById("history-close");
   const historyStatuses = document.querySelectorAll("[data-history-status]");
   const historyLists = document.querySelectorAll("[data-history-list]");
-  const balancesPanel = document.getElementById("sidebar-balances");
+  const balancesPanels = document.querySelectorAll(".sidebar-balances");
   const disconnectBtn = document.getElementById("disconnect-btn");
-  const balancesToggle = document.getElementById("balances-toggle");
-  const balancesBackdrop = document.getElementById("balances-backdrop");
 
   let wallet = localStorage.getItem(WALLET_KEY) || null;
   let signedIn = false;
@@ -417,7 +414,7 @@ function initIndex() {
     historyMobilePanel?.setAttribute("aria-hidden", "false");
     historyBackdrop?.setAttribute("aria-hidden", "false");
     historyToggle?.setAttribute("aria-expanded", "true");
-    historyToggle?.setAttribute("aria-label", "Close trade history");
+    historyToggle?.setAttribute("aria-label", "Close sidebar");
     document.body.classList.add("history-drawer-open");
   }
 
@@ -428,26 +425,8 @@ function initIndex() {
     historyMobilePanel.setAttribute("aria-hidden", "true");
     historyBackdrop.setAttribute("aria-hidden", "true");
     historyToggle?.setAttribute("aria-expanded", "false");
-    historyToggle?.setAttribute("aria-label", "Open trade history");
+    historyToggle?.setAttribute("aria-label", "Open sidebar");
     document.body.classList.remove("history-drawer-open");
-  }
-
-  function openBalances() {
-    balancesPanel?.classList.add("is-open");
-    balancesBackdrop?.classList.add("is-visible");
-    balancesPanel?.setAttribute("aria-hidden", "false");
-    balancesBackdrop?.setAttribute("aria-hidden", "false");
-    balancesToggle?.setAttribute("aria-expanded", "true");
-    balancesToggle?.setAttribute("aria-label", "Close balances");
-  }
-
-  function closeBalances() {
-    balancesPanel?.classList.remove("is-open");
-    balancesBackdrop?.classList.remove("is-visible");
-    balancesPanel?.setAttribute("aria-hidden", "true");
-    balancesBackdrop?.setAttribute("aria-hidden", "true");
-    balancesToggle?.setAttribute("aria-expanded", "false");
-    balancesToggle?.setAttribute("aria-label", "Open balances");
   }
 
   async function loadTradeHistory(address = wallet) {
@@ -1047,11 +1026,14 @@ function initIndex() {
   }
 
   async function renderBalancesPanel({ refresh = false, action = null, target = null } = {}) {
-    if (!balancesPanel) return;
+    const panels = document.querySelectorAll(".sidebar-balances");
+    if (!panels.length) return;
 
     const heading = '<div class="sidebar-header"><h3>Balances</h3></div>';
     if (!wallet || !signedIn) {
-      balancesPanel.innerHTML = `${heading}<div class="balances-status">Connect wallet to see balances</div>`;
+      panels.forEach((p) => {
+        p.innerHTML = `${heading}<div class="balances-status">Connect wallet to see balances</div>`;
+      });
       return;
     }
 
@@ -1072,11 +1054,13 @@ function initIndex() {
       lastBalances = previousCache.walletBalances;
     }
 
-    let walletGroup = balancesPanel.querySelector(".balances-group-wallet");
-    let defiGroup = balancesPanel.querySelector(".balances-group-defi");
-    let lpGroup = balancesPanel.querySelector(".balances-group-lp");
+    let needsFullSkeleton = false;
+    panels.forEach((p) => {
+      if (!p.querySelector(".balances-group-wallet") || !p.querySelector(".balances-group-defi") || !p.querySelector(".balances-group-lp")) {
+        needsFullSkeleton = true;
+      }
+    });
 
-    const needsFullSkeleton = !walletGroup || !defiGroup || !lpGroup;
     if (needsFullSkeleton) {
       const initialWalletHtml = previousCache?.walletBalances?.length
         ? renderWalletGroupContent(buildWalletRows(previousCache.walletBalances, tokens), false)
@@ -1088,33 +1072,36 @@ function initIndex() {
         ? renderLpGroupContent(parseLpRows(previousCache.positions), false)
         : '<div class="balances-status">Loading…</div>';
 
-      balancesPanel.innerHTML = `${heading}
-        <div class="balances-group balances-group-wallet">
-          <h4 class="balances-group-title">Wallet</h4>
-          ${initialWalletHtml}
-        </div>
-        <div class="balances-group balances-group-defi">
-          <h4 class="balances-group-title">DeFi</h4>
-          ${initialDefiHtml}
-        </div>
-        <div class="balances-group balances-group-lp">
-          <h4 class="balances-group-title">LP</h4>
-          ${initialLpHtml}
-        </div>`;
-
-      walletGroup = balancesPanel.querySelector(".balances-group-wallet");
-      defiGroup = balancesPanel.querySelector(".balances-group-defi");
-      lpGroup = balancesPanel.querySelector(".balances-group-lp");
+      panels.forEach((p) => {
+        p.innerHTML = `${heading}
+          <div class="balances-group balances-group-wallet">
+            <h4 class="balances-group-title">Wallet</h4>
+            ${initialWalletHtml}
+          </div>
+          <div class="balances-group balances-group-defi">
+            <h4 class="balances-group-title">DeFi</h4>
+            ${initialDefiHtml}
+          </div>
+          <div class="balances-group balances-group-lp">
+            <h4 class="balances-group-title">LP</h4>
+            ${initialLpHtml}
+          </div>`;
+      });
     } else {
-      if (shouldReloadWallet) {
-        walletGroup.innerHTML = '<h4 class="balances-group-title">Wallet</h4><div class="balances-status">Loading…</div>';
-      }
-      if (shouldReloadDefi) {
-        defiGroup.innerHTML = '<h4 class="balances-group-title">DeFi</h4><div class="balances-status">Loading…</div>';
-      }
-      if (shouldReloadLp) {
-        lpGroup.innerHTML = '<h4 class="balances-group-title">LP</h4><div class="balances-status">Loading…</div>';
-      }
+      panels.forEach((p) => {
+        const wg = p.querySelector(".balances-group-wallet");
+        const dg = p.querySelector(".balances-group-defi");
+        const lg = p.querySelector(".balances-group-lp");
+        if (shouldReloadWallet && wg) {
+          wg.innerHTML = '<h4 class="balances-group-title">Wallet</h4><div class="balances-status">Loading…</div>';
+        }
+        if (shouldReloadDefi && dg) {
+          dg.innerHTML = '<h4 class="balances-group-title">DeFi</h4><div class="balances-status">Loading…</div>';
+        }
+        if (shouldReloadLp && lg) {
+          lg.innerHTML = '<h4 class="balances-group-title">LP</h4><div class="balances-status">Loading…</div>';
+        }
+      });
     }
 
     let walletRows = [];
@@ -1202,15 +1189,20 @@ function initIndex() {
 
     if (wallet !== walletSnapshot || !signedIn) return;
 
-    if (walletGroup && (shouldReloadWallet || needsFullSkeleton)) {
-      walletGroup.innerHTML = `<h4 class="balances-group-title">Wallet</h4>${renderWalletGroupContent(walletRows, walletError)}`;
-    }
-    if (defiGroup && (shouldReloadDefi || needsFullSkeleton)) {
-      defiGroup.innerHTML = `<h4 class="balances-group-title">DeFi</h4>${renderDefiGroupContent(defiRows, defiError)}`;
-    }
-    if (lpGroup && (shouldReloadLp || needsFullSkeleton)) {
-      lpGroup.innerHTML = `<h4 class="balances-group-title">LP</h4>${renderLpGroupContent(lpRows, lpError)}`;
-    }
+    panels.forEach((p) => {
+      const wg = p.querySelector(".balances-group-wallet");
+      const dg = p.querySelector(".balances-group-defi");
+      const lg = p.querySelector(".balances-group-lp");
+      if (wg && (shouldReloadWallet || needsFullSkeleton)) {
+        wg.innerHTML = `<h4 class="balances-group-title">Wallet</h4>${renderWalletGroupContent(walletRows, walletError)}`;
+      }
+      if (dg && (shouldReloadDefi || needsFullSkeleton)) {
+        dg.innerHTML = `<h4 class="balances-group-title">DeFi</h4>${renderDefiGroupContent(defiRows, defiError)}`;
+      }
+      if (lg && (shouldReloadLp || needsFullSkeleton)) {
+        lg.innerHTML = `<h4 class="balances-group-title">LP</h4>${renderLpGroupContent(lpRows, lpError)}`;
+      }
+    });
 
     const currentCachedPositions = previousCache?.positions || "";
     let finalPositions = currentCachedPositions;
@@ -1380,7 +1372,7 @@ function initIndex() {
     return out;
   }
 
-  async function connectPrivyWallet(type = "embedded", { replay = true, silent = false } = {}) {
+  async function connectPrivyWallet(type = "coinbase", { replay = true, silent = false } = {}) {
     if (isConnecting) return;
     isConnecting = true;
     try {
@@ -1451,7 +1443,7 @@ function initIndex() {
   }
 
   async function connectWallet(opts = {}) {
-    return await connectPrivyWallet(opts.type || "embedded", opts);
+    return await connectPrivyWallet(opts.type || "coinbase", opts);
   }
 
   async function disconnectWallet() {
@@ -1486,7 +1478,7 @@ function initIndex() {
   privyOptions.forEach((btn) => {
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
-      const walletType = btn.getAttribute("data-wallet") || "embedded";
+      const walletType = btn.getAttribute("data-wallet") || "coinbase";
       if (walletChoicePopup) walletChoicePopup.hidden = true;
       walletBtn?.setAttribute("aria-expanded", "false");
       connectPrivyWallet(walletType);
@@ -2854,8 +2846,11 @@ function initIndex() {
 
   async function executeQuote(action, confirmBtn, cancelBtn, { onStatus } = {}) {
     if (!wallet || !signedIn) {
-      await connectPrivyWallet("embedded", { replay: false, silent: false });
-      if (!signedIn || !wallet) throw new Error("Connect your wallet with Privy first.");
+      if (walletChoicePopup) {
+        walletChoicePopup.hidden = false;
+        walletBtn?.setAttribute("aria-expanded", "true");
+      }
+      throw new Error("Connect your wallet with Privy first.");
     }
     const card = confirmBtn?.closest(".quote-card") || cancelBtn?.closest(".quote-card");
     if (confirmBtn) confirmBtn.disabled = true;
@@ -3313,15 +3308,9 @@ function initIndex() {
   });
   historyClose?.addEventListener("click", closeHistory);
   historyBackdrop?.addEventListener("click", closeHistory);
-  balancesToggle?.addEventListener("click", () => {
-    if (balancesPanel?.classList.contains("is-open")) closeBalances();
-    else openBalances();
-  });
-  balancesBackdrop?.addEventListener("click", closeBalances);
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
       closeHistory();
-      closeBalances();
       if (walletCopyPopup) walletCopyPopup.hidden = true;
       walletBtn?.setAttribute("aria-expanded", "false");
     }
@@ -3359,7 +3348,7 @@ function initIndex() {
       } else {
         const saved = window.Privy?.getConnectedWallet?.();
         if (saved?.address) {
-          await connectPrivyWallet(saved.type || "embedded", { replay: false, silent: true });
+          await connectPrivyWallet(saved.type || "coinbase", { replay: false, silent: true });
         }
       }
     } catch (_err) {

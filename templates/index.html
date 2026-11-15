@@ -8,10 +8,6 @@
         <img src="/static/img/stocktalk-logo.png" alt="Stocktalk Logo" class="topbar-logo" />
         <span class="topbar-title">Stocktalk</span>
       </a>
-      <a href="/" class="nav-home-btn" title="Back to Home">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="nav-icon"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-        <span>Home</span>
-      </a>
     </div>
 
     <div class="topbar-right">
@@ -45,13 +41,6 @@
                 <span class="wallet-option-sub">OKX Web3 wallet</span>
               </div>
             </button>
-            <button id="connect-embedded-wallet" type="button" class="privy-wallet-option" data-wallet="embedded">
-              <img src="/static/img/privy.svg" class="wallet-option-icon" alt="" aria-hidden="true" width="28" height="28">
-              <div class="wallet-option-text">
-                <span class="wallet-option-name">Privy Embedded Wallet</span>
-                <span class="wallet-option-badge privy-pill">1-click / Email</span>
-              </div>
-            </button>
             <button id="connect-other-wallet" type="button" class="privy-wallet-option" data-wallet="other">
               <img src="/static/img/wallet-other.svg" class="wallet-option-icon" alt="" aria-hidden="true" width="28" height="28">
               <div class="wallet-option-text">
@@ -75,8 +64,7 @@
           <button id="disconnect-btn" type="button" class="disconnect-btn" role="menuitem">Disconnect</button>
         </div>
       </div>
-      <button id="balances-toggle" type="button" class="balances-toggle" aria-label="Open balances" aria-expanded="false" aria-controls="sidebar-balances">BAL</button>
-      <button id="history-toggle" type="button" class="history-toggle" aria-label="Open trade history" aria-expanded="false" aria-controls="history-mobile-panel">
+      <button id="history-toggle" type="button" class="history-toggle" aria-label="Open sidebar" aria-expanded="false" aria-controls="history-mobile-panel">
         <span class="hamburger-icon" aria-hidden="true"><span></span><span></span><span></span></span>
       </button>
     </div>
@@ -97,7 +85,6 @@
   <div id="copy-toast" class="copy-toast" role="status" aria-live="polite">Address copied</div>
 
   <div class="chat-container">
-    <div id="balances-backdrop" class="balances-backdrop" aria-hidden="true"></div>
     <aside class="chat-sidebar">
       <section id="sidebar-balances" class="sidebar-balances" aria-live="polite"></section>
 
@@ -114,11 +101,16 @@
       <div id="history-backdrop" class="history-backdrop" aria-hidden="true"></div>
       <section id="history-mobile-panel" class="history-mobile-panel" aria-labelledby="mobile-history-title" aria-hidden="true">
         <div class="history-mobile-heading">
-          <h2 id="mobile-history-title">Trade History</h2>
-          <button id="history-close" type="button" class="history-close" aria-label="Close trade history">×</button>
+          <button id="history-close" type="button" class="history-close" aria-label="Close sidebar">×</button>
         </div>
-        <div class="history-status" data-history-status>Connect a wallet to see trade history.</div>
-        <ul class="history-list" data-history-list></ul>
+        <section class="sidebar-balances" aria-live="polite"></section>
+        <section class="history-section" aria-labelledby="mobile-history-title">
+          <div class="sidebar-header">
+            <h3 id="mobile-history-title">Trade History</h3>
+          </div>
+          <div class="history-status" data-history-status>Connect a wallet to see trade history.</div>
+          <ul class="history-list" data-history-list></ul>
+        </section>
       </section>
 
       <div id="log" class="log" aria-live="polite">

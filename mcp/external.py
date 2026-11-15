@@ -7,21 +7,29 @@ from typing import Any
 mcp = FastMCP("external")
 client = DefiLlama()
 
-STOCKS: dict[str, str] = {
-    "AAPLc": "0xb200000000000000000000C2e324d24d7eEcd1fb",
-    "AMZNc": "0xb200000000000000000000d9192b6B456483C2E8",
-    "COINc": "0xb200000000000000000000c85a31389D71F3ecfb",
-    "CRCLc": "0xB20000000000000000000019f6E7C675b73C2e4D",
-    "GOOGLc": "0xb2000000000000000000002D0BA3164cc74f58B7",
-    "INTCc": "0xB2000000000000000000004AFF16039bA04bdFBc",
-    "METAc": "0xb2000000000000000000008bC8786B856E61707C",
-    "MSFTc": "0xB200000000000000000000Ab99cFa739E253872B",
-    "MSTRc": "0xb2000000000000000000004884b426556b92883d",
-    "NVDAc": "0xb20000000000000000000078ee7ce2fE4908108C",
-    "SNDKc": "0xb200000000000000000000397293Cb8cda9a10c5",
-    "SPCXc": "0xb2000000000000000000007b9fcbd005511aCBd5",
-    "TSLAc": "0xb2000000000000000000001e800a7f5189430cD0",
-}
+try:
+    from agent.registry import OFFICIAL_TOKENS
+    STOCKS: dict[str, str] = {
+        t["symbol"]: t["address"]
+        for t in OFFICIAL_TOKENS
+        if t.get("kind") == "stock" and t.get("symbol") and t.get("address")
+    }
+except Exception:
+    STOCKS: dict[str, str] = {
+        "AAPLc": "0xb200000000000000000000C2e324d24d7eEcd1fb",
+        "AMZNc": "0xb200000000000000000000d9192b6B456483C2E8",
+        "COINc": "0xb200000000000000000000c85a31389D71F3ecfb",
+        "CRCLc": "0xB20000000000000000000019f6E7C675b73C2e4D",
+        "GOOGLc": "0xb2000000000000000000002D0BA3164cc74f58B7",
+        "INTCc": "0xB2000000000000000000004AFF16039bA04bdFBc",
+        "METAc": "0xb2000000000000000000008bC8786B856E61707C",
+        "MSFTc": "0xB200000000000000000000Ab99cFa739E253872B",
+        "MSTRc": "0xb2000000000000000000004884b426556b92883d",
+        "NVDAc": "0xb20000000000000000000078ee7ce2fE4908108C",
+        "SNDKc": "0xb200000000000000000000397293Cb8cda9a10c5",
+        "SPCXc": "0xb2000000000000000000007b9fcbd005511aCBd5",
+        "TSLAc": "0xb2000000000000000000001e800a7f5189430cD0",
+    }
 
 @mcp.tool()
 def get_stock_data(
@@ -35,7 +43,12 @@ def get_stock_data(
     args -> ticker: stock token ticker, e.g. Apple is AAPLc
     """
 
-    address = STOCKS[ticker]
+    key = ticker.strip()
+    if key not in STOCKS and f"{key}c" in STOCKS:
+        key = f"{key}c"
+    address = STOCKS.get(key)
+    if not address:
+        raise ValueError(f"Unknown stock ticker: {ticker}. Must be a supported Coinbase Tokenized Stock.")
 
     request_url = url.format(address=address) if "{address}" in url else url
     try:

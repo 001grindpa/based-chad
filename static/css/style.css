@@ -2197,10 +2197,6 @@ body.light-theme .app-disclaimer {
   }
 
   .history-toggle {
-    position: fixed;
-    top: 60px;
-    right: 14px;
-    z-index: 200;
     display: inline-flex;
   }
 
@@ -3477,14 +3473,11 @@ body#landing .landing-page {
   }
 
   .chat-sidebar {
-    display: contents;
-  }
-
-  .chat-sidebar .history-section {
     display: none;
   }
 
   .history-toggle {
+    position: static;
     display: inline-flex;
   }
 
@@ -3492,46 +3485,20 @@ body#landing .landing-page {
     display: block;
   }
 
-  .sidebar-balances {
-    display: none;
-  }
-
-  .sidebar-balances.is-open {
-    position: absolute;
-    top: 12px;
-    right: 12px;
-    left: 12px;
-    z-index: 6;
-    display: block;
-    max-height: min(72dvh, 640px);
-    padding: 16px;
-    overflow-y: auto;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-subtle);
-    box-shadow: var(--shadow-lg);
-  }
-
-  .balances-backdrop.is-visible {
-    position: absolute;
-    inset: 0;
-    z-index: 5;
-    display: block;
-    background: rgba(11, 16, 32, 0.72);
-  }
-
-  .balances-toggle {
-    display: inline-flex;
+  .history-mobile-heading {
+    display: flex;
     align-items: center;
-    justify-content: center;
-    min-width: 44px;
-    min-height: 40px;
-    padding: 8px 10px;
-    background: var(--bg-surface);
-    border: 1px solid var(--border-subtle);
-    color: var(--text-primary);
-    font-family: var(--font-pixel);
-    font-size: 10px;
-    box-shadow: 2px 2px 0 #050916;
+    justify-content: flex-end;
+    margin-bottom: 16px;
+  }
+
+  .history-mobile-panel .sidebar-balances {
+    display: block;
+    margin-bottom: 24px;
+  }
+
+  .history-mobile-panel .history-section {
+    display: block;
   }
 }
 
