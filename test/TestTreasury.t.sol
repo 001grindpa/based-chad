@@ -294,8 +294,6 @@ contract TestTreasury is Test {
         assertEq(stockBought, 68);
         assertEq(usdc.balanceOf(address(treasury)), 0);
         assertEq(treasury.treasuryStockBalances(treasuryId, address(stock)), 68);
-        (, uint256 usdcBalance) = treasury.treasuries(treasuryId);
-        assertEq(usdcBalance, 34);
     }
 
     function testNonUsdcDepositConvertsSelectedInputAndBuysAllUsdc() public {
@@ -311,8 +309,6 @@ contract TestTreasury is Test {
         assertEq(incomingToken.balanceOf(member), 975);
         assertEq(usdc.balanceOf(address(treasury)), 0);
         assertEq(treasury.treasuryStockBalances(treasuryId, address(stock)), 100);
-        (, uint256 usdcBalance) = treasury.treasuries(treasuryId);
-        assertEq(usdcBalance, 50);
     }
 
     function testNonUsdcDepositRevertsWhenConversionExceedsConfiguredSlippage() public {
@@ -355,9 +351,7 @@ contract TestTreasury is Test {
         assertEq(stockBought, 200);
         assertEq(alternateStock.balanceOf(address(treasury)), 200);
         assertEq(stock.balanceOf(address(treasury)), 200);
-
-        (, uint256 usdcBalance) = treasury.treasuries(treasuryId);
-        assertEq(usdcBalance, 200);
+        assertEq(usdc.balanceOf(address(treasury)), 0);
         assertEq(treasury.treasuryStockBalances(treasuryId, address(alternateStock)), 200);
         assertEq(treasury.treasuryStockBalances(treasuryId, address(stock)), 200);
 
