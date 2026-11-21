@@ -26,6 +26,12 @@ The database-backed token registry includes 219+ official Coinbase Tokenized Sto
 - Protocol services: Base RPC and transaction-building helpers under `services/`.
 - Persistence: SQLAlchemy stores completed trade history and the token registry in `stocks.db`; agent memory is process-local and is not persisted in SQLite.
 
+## Payment Processor Contracts
+
+The Foundry deployment script deploys a `StockTreasury`, creates and configures a USDC treasury, deploys a `CommunityPaymentProcessor`, and authorizes that processor to call the treasury. Set `STOCK_TOKEN`, `UNISWAP_V3_POOL_FEE`, `TREASURY_BUY_PERCENTAGE`, and `REVENUE_RECIPIENT` before running `DeployStockTreasury`. The deployment account becomes the treasury creator and processor owner.
+
+Integrate the processor address into the Dapp and have users approve it for USDC before calling `pay(grossAmount)`. The processor routes the configured percentage to the treasury and sends the remainder to the configured revenue recipient; users do not call the treasury directly.
+
 ## Requirements
 
 - Python 3.10 or later

@@ -215,10 +215,14 @@ contract StockTreasury is ReentrancyGuard {
     }
 
     modifier onlyPaymentProcessor(uint256 treasuryId) {
-        if (msg.sender != treasuryPaymentProcessor[treasuryId]) {
-            revert StockTreasury__UnauthorizedPaymentProcessor(msg.sender);
-        }
-        _;
+         _onlyPaymentProcessor(treasuryId);
+         _;
+     }
+ 
+     function _onlyPaymentProcessor(uint256 treasuryId) view internal {
+         if (msg.sender != treasuryPaymentProcessor[treasuryId]) {
+             revert StockTreasury__UnauthorizedPaymentProcessor(msg.sender);
+         }
     }
 
     constructor(address stockTokenAddress, uint24 poolFee_) {
@@ -642,7 +646,8 @@ contract StockTreasury is ReentrancyGuard {
         uint256 amountToUse = Math.mulDiv(
             amountIn,
             percentage,
-            100
+            100,
+            Math.Rounding.Ceil
         );
 
         if (amountToUse == 0) {
@@ -675,137 +680,18 @@ contract StockTreasury is ReentrancyGuard {
         if (tokenIn == USDC) {
             usdcReceived = actualInputReceived;
         } else {
-            uint24 inputPoolFee =
-                treasuryInputPoolFee[treasuryId];
-
-            (
-                uint256 quotedUsdcAmount,
-                ,
-                ,
-            ) = IUniswapV3QuoterV2(
-                UNISWAP_V3_QUOTER
-            ).quoteExactInputSingle(
-                IUniswapV3QuoterV2
-                    .QuoteExactInputSingleParams({
-                        tokenIn: tokenIn,
-                        tokenOut: USDC,
-                        amountIn: actualInputReceived,
-                        fee: inputPoolFee,
-                        sqrtPriceLimitX96: 0
-                    })
-            );
-
-            uint256 minUsdcAmount = _minimumOutput(
-                quotedUsdcAmount,
-                treasurySlippageBps[treasuryId]
-            );
-
-            uint256 usdcBalanceBefore =
-                IERC20(USDC).balanceOf(address(this));
-
-            inputToken.forceApprove(
-                UNISWAP_V3_ROUTER,
+            usdcReceived = _convertInputToUsdc(
+                treasuryId,
+                tokenIn,
                 actualInputReceived
             );
-
-            IUniswapV3SwapRouter(
-                UNISWAP_V3_ROUTER
-            ).exactInputSingle(
-                IUniswapV3SwapRouter
-                    .ExactInputSingleParams({
-                        tokenIn: tokenIn,
-                        tokenOut: USDC,
-                        fee: inputPoolFee,
-                        recipient: address(this),
-                        deadline: block.timestamp,
-                        amountIn: actualInputReceived,
-                        amountOutMinimum: minUsdcAmount,
-                        sqrtPriceLimitX96: 0
-                    })
-            );
-
-            inputToken.forceApprove(
-                UNISWAP_V3_ROUTER,
-                0
-            );
-
-            usdcReceived =
-                IERC20(USDC).balanceOf(address(this)) -
-                usdcBalanceBefore;
-
-            if (usdcReceived < minUsdcAmount) {
-                revert StockTreasury__InsufficientOutput(
-                    usdcReceived,
-                    minUsdcAmount
-                );
-            }
         }
 
-        // Quote USDC -> stock.
-        (
-            uint256 quotedStockAmount,
-            ,
-            ,
-        ) = IUniswapV3QuoterV2(
-            UNISWAP_V3_QUOTER
-        ).quoteExactInputSingle(
-            IUniswapV3QuoterV2
-                .QuoteExactInputSingleParams({
-                    tokenIn: USDC,
-                    tokenOut: stock,
-                    amountIn: usdcReceived,
-                    fee: stockPoolFee[stock],
-                    sqrtPriceLimitX96: 0
-                })
-        );
-
-        uint256 minStockAmount = _minimumOutput(
-            quotedStockAmount,
-            treasurySlippageBps[treasuryId]
-        );
-
-        // Measure actual stock received.
-        IERC20 stockToken = IERC20(stock);
-
-        uint256 stockBalanceBefore =
-            stockToken.balanceOf(address(this));
-
-        IERC20(USDC).forceApprove(
-            UNISWAP_V3_ROUTER,
+        stockBought = _buyStock(
+            treasuryId,
+            stock,
             usdcReceived
         );
-
-        IUniswapV3SwapRouter(
-            UNISWAP_V3_ROUTER
-        ).exactInputSingle(
-            IUniswapV3SwapRouter
-                .ExactInputSingleParams({
-                    tokenIn: USDC,
-                    tokenOut: stock,
-                    fee: stockPoolFee[stock],
-                    recipient: address(this),
-                    deadline: block.timestamp,
-                    amountIn: usdcReceived,
-                    amountOutMinimum: minStockAmount,
-                    sqrtPriceLimitX96: 0
-                })
-        );
-
-        IERC20(USDC).forceApprove(
-            UNISWAP_V3_ROUTER,
-            0
-        );
-
-        stockBought =
-            stockToken.balanceOf(address(this)) -
-            stockBalanceBefore;
-
-        if (stockBought < minStockAmount) {
-            revert StockTreasury__InsufficientOutput(
-                stockBought,
-                minStockAmount
-            );
-        }
 
         // Credit this treasury only for actual stock received.
         treasuryStockBalances[treasuryId][stock] +=
@@ -824,13 +710,129 @@ contract StockTreasury is ReentrancyGuard {
 
     function _minimumOutput(
         uint256 quotedAmount,
-        uint256 slippageBps
-    ) private pure returns (uint256) {
+        uint256 treasuryId
+    ) private view returns (uint256) {
         return Math.mulDiv(
             quotedAmount,
-            BPS_DENOMINATOR - slippageBps,
+            BPS_DENOMINATOR - treasurySlippageBps[treasuryId],
             BPS_DENOMINATOR
         );
+    }
+
+    function _convertInputToUsdc(
+        uint256 treasuryId,
+        address tokenIn,
+        uint256 amountIn
+    ) private returns (uint256 usdcReceived) {
+        uint24 inputPoolFee = treasuryInputPoolFee[treasuryId];
+        (
+            uint256 quotedUsdcAmount,
+            ,
+            ,
+        ) = IUniswapV3QuoterV2(
+            UNISWAP_V3_QUOTER
+        ).quoteExactInputSingle(
+            IUniswapV3QuoterV2.QuoteExactInputSingleParams({
+                tokenIn: tokenIn,
+                tokenOut: USDC,
+                amountIn: amountIn,
+                fee: inputPoolFee,
+                sqrtPriceLimitX96: 0
+            })
+        );
+
+        uint256 minUsdcAmount = _minimumOutput(
+            quotedUsdcAmount,
+            treasuryId
+        );
+        uint256 usdcBalanceBefore =
+            IERC20(USDC).balanceOf(address(this));
+
+        IERC20(tokenIn).forceApprove(
+            UNISWAP_V3_ROUTER,
+            amountIn
+        );
+        IUniswapV3SwapRouter(UNISWAP_V3_ROUTER).exactInputSingle(
+            IUniswapV3SwapRouter.ExactInputSingleParams({
+                tokenIn: tokenIn,
+                tokenOut: USDC,
+                fee: inputPoolFee,
+                recipient: address(this),
+                deadline: block.timestamp,
+                amountIn: amountIn,
+                amountOutMinimum: minUsdcAmount,
+                sqrtPriceLimitX96: 0
+            })
+        );
+        IERC20(tokenIn).forceApprove(UNISWAP_V3_ROUTER, 0);
+
+        usdcReceived =
+            IERC20(USDC).balanceOf(address(this)) -
+            usdcBalanceBefore;
+        if (usdcReceived < minUsdcAmount) {
+            revert StockTreasury__InsufficientOutput(
+                usdcReceived,
+                minUsdcAmount
+            );
+        }
+    }
+
+    function _buyStock(
+        uint256 treasuryId,
+        address stock,
+        uint256 usdcAmount
+    ) private returns (uint256 stockBought) {
+        (
+            uint256 quotedStockAmount,
+            ,
+            ,
+        ) = IUniswapV3QuoterV2(
+            UNISWAP_V3_QUOTER
+        ).quoteExactInputSingle(
+            IUniswapV3QuoterV2.QuoteExactInputSingleParams({
+                tokenIn: USDC,
+                tokenOut: stock,
+                amountIn: usdcAmount,
+                fee: stockPoolFee[stock],
+                sqrtPriceLimitX96: 0
+            })
+        );
+
+        uint256 minStockAmount = _minimumOutput(
+            quotedStockAmount,
+            treasuryId
+        );
+        IERC20 stockToken = IERC20(stock);
+        uint256 stockBalanceBefore =
+            stockToken.balanceOf(address(this));
+
+        IERC20(USDC).forceApprove(
+            UNISWAP_V3_ROUTER,
+            usdcAmount
+        );
+        IUniswapV3SwapRouter(UNISWAP_V3_ROUTER).exactInputSingle(
+            IUniswapV3SwapRouter.ExactInputSingleParams({
+                tokenIn: USDC,
+                tokenOut: stock,
+                fee: stockPoolFee[stock],
+                recipient: address(this),
+                deadline: block.timestamp,
+                amountIn: usdcAmount,
+                amountOutMinimum: minStockAmount,
+                sqrtPriceLimitX96: 0
+            })
+        );
+        IERC20(USDC).forceApprove(UNISWAP_V3_ROUTER, 0);
+
+        stockBought =
+            stockToken.balanceOf(address(this)) -
+            stockBalanceBefore;
+        if (stockBought < minStockAmount) {
+            revert StockTreasury__InsufficientOutput(
+                stockBought,
+                minStockAmount
+            );
+        }
     }
 
     // -------------------------------------------------------

@@ -3,14 +3,41 @@ pragma solidity ^0.8.20;
 
 import {Test} from "forge-std/Test.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {StockTreasury, IUniswapV3SwapRouter, IUniswapV3QuoterV2} from "../src/Treasury.sol";
 import { ERC20Mock } from "@openzeppelin/contracts/mocks/token/ERC20Mock.sol";
 
+contract MockAuthorizedProcessor {
+    using SafeERC20 for IERC20;
+
+    function deposit(
+        StockTreasury treasury,
+        uint256 treasuryId,
+        IERC20 token,
+        address payer,
+        uint256 grossAmount,
+        address revenueRecipient
+    ) external returns (uint256 stockBought) {
+        token.safeTransferFrom(payer, address(this), grossAmount);
+        token.forceApprove(address(treasury), grossAmount);
+        stockBought = treasury.depositAndBuyStock(treasuryId, grossAmount);
+        token.forceApprove(address(treasury), 0);
+        token.safeTransfer(
+            revenueRecipient,
+            token.balanceOf(address(this))
+        );
+    }
+}
+
 contract MockUniswapV3Router {
-    mapping(address => uint256) public outputMultiplier;
+    mapping(address => uint256) private outputRateBps;
 
     function setOutputMultiplier(address tokenOut, uint256 multiplier) external {
-        outputMultiplier[tokenOut] = multiplier;
+        outputRateBps[tokenOut] = multiplier * 10_000;
+    }
+
+    function setOutputBps(address tokenOut, uint256 rateBps) external {
+        outputRateBps[tokenOut] = rateBps;
     }
 
     function exactInputSingle(
@@ -18,8 +45,10 @@ contract MockUniswapV3Router {
     ) external returns (uint256 amountOut) {
         require(params.deadline >= block.timestamp, "expired");
         require(IERC20(params.tokenIn).transferFrom(msg.sender, address(this), params.amountIn), "transfer in");
-        uint256 multiplier = outputMultiplier[params.tokenOut];
-        amountOut = params.amountIn * (multiplier == 0 ? 2 : multiplier);
+        uint256 rateBps = outputRateBps[params.tokenOut];
+        amountOut =
+            (params.amountIn * (rateBps == 0 ? 20_000 : rateBps)) /
+            10_000;
         require(amountOut >= params.amountOutMinimum, "slippage");
         require(IERC20(params.tokenOut).transfer(params.recipient, amountOut), "transfer out");
     }
@@ -67,6 +96,7 @@ contract TestTreasury is Test {
     uint24 private constant ALTERNATE_POOL_FEE = 500;
 
     StockTreasury private treasury;
+    MockAuthorizedProcessor private processor;
     ERC20Mock private usdc;
     ERC20Mock private incomingToken;
     ERC20Mock private stock;
@@ -91,6 +121,7 @@ contract TestTreasury is Test {
         stock = new ERC20Mock();
         alternateStock = new ERC20Mock();
         treasury = new StockTreasury(address(stock), POOL_FEE);
+        processor = new MockAuthorizedProcessor();
 
         stock.mint(ROUTER, 1_000_000);
         alternateStock.mint(ROUTER, 1_000_000);
@@ -104,11 +135,13 @@ contract TestTreasury is Test {
         vm.prank(owner);
         treasury.setTreasuryInputToken(treasuryId, USDC, 0);
         vm.prank(owner);
-        usdc.approve(address(treasury), type(uint256).max);
+        treasury.setTreasuryPaymentProcessor(treasuryId, address(processor));
+        vm.prank(owner);
+        usdc.approve(address(processor), type(uint256).max);
         vm.prank(member);
-        usdc.approve(address(treasury), type(uint256).max);
+        usdc.approve(address(processor), type(uint256).max);
         vm.prank(member);
-        incomingToken.approve(address(treasury), type(uint256).max);
+        incomingToken.approve(address(processor), type(uint256).max);
     }
 
     function testCreatorCanSetChangeAndRemoveAdmin() public {
@@ -213,7 +246,7 @@ contract TestTreasury is Test {
         usdc.mint(owner, 1e18);
         stock.mint(ROUTER, 2e18);
         vm.prank(owner);
-        treasury.depositAndBuyStock(treasuryId, 1e18);
+        _depositUsdc(owner, treasuryId, 1e18);
 
         vm.prank(attacker);
         assertEq(treasury.getTreasuryStockValueUsd(treasuryId), 400e18);
@@ -227,14 +260,14 @@ contract TestTreasury is Test {
         vm.prank(owner);
         treasury.setTreasuryStockPriceFeed(treasuryId, address(stock), address(stockFeed));
         vm.prank(owner);
-        treasury.depositAndBuyStock(treasuryId, 100);
+        _depositUsdc(owner, treasuryId, 100);
 
         vm.prank(owner);
         treasury.setTreasuryStock(treasuryId, address(alternateStock), ALTERNATE_POOL_FEE);
         vm.prank(owner);
         treasury.setTreasuryStockPriceFeed(treasuryId, address(alternateStock), address(alternateStockFeed));
         vm.prank(member);
-        treasury.depositAndBuyStock(treasuryId, 100);
+        _depositUsdc(member, treasuryId, 100);
 
         assertEq(treasury.getTreasuryStockValueUsd(treasuryId), 80_000);
     }
@@ -242,7 +275,7 @@ contract TestTreasury is Test {
     function testStockValueRevertsWithoutConfiguredPriceFeed() public {
         usdc.mint(owner, 100);
         vm.prank(owner);
-        treasury.depositAndBuyStock(treasuryId, 100);
+        _depositUsdc(owner, treasuryId, 100);
 
         vm.expectRevert(
             abi.encodeWithSelector(
@@ -263,7 +296,7 @@ contract TestTreasury is Test {
 
         usdc.mint(owner, 100);
         vm.prank(owner);
-        treasury.depositAndBuyStock(treasuryId, 100);
+        _depositUsdc(owner, treasuryId, 100);
 
         vm.expectRevert(
             abi.encodeWithSelector(
@@ -288,8 +321,7 @@ contract TestTreasury is Test {
         vm.prank(owner);
         treasury.setTreasuryBuyPercentage(treasuryId, 33);
 
-        vm.prank(member);
-        uint256 stockBought = treasury.depositAndBuyStock(treasuryId, 101);
+        uint256 stockBought = _depositUsdc(member, treasuryId, 101);
 
         assertEq(stockBought, 68);
         assertEq(usdc.balanceOf(address(treasury)), 0);
@@ -302,11 +334,15 @@ contract TestTreasury is Test {
         vm.prank(owner);
         treasury.setTreasuryInputToken(treasuryId, address(incomingToken), POOL_FEE);
 
-        vm.prank(member);
-        uint256 stockBought = treasury.depositAndBuyStock(treasuryId, 100);
+        uint256 stockBought = _depositToken(
+            member,
+            treasuryId,
+            incomingToken,
+            100
+        );
 
         assertEq(stockBought, 100);
-        assertEq(incomingToken.balanceOf(member), 975);
+        assertEq(incomingToken.balanceOf(member), 900);
         assertEq(usdc.balanceOf(address(treasury)), 0);
         assertEq(treasury.treasuryStockBalances(treasuryId, address(stock)), 100);
     }
@@ -317,11 +353,27 @@ contract TestTreasury is Test {
         treasury.setTreasuryInputToken(treasuryId, address(incomingToken), POOL_FEE);
 
         vm.expectRevert(bytes("slippage"));
-        vm.prank(member);
-        treasury.depositAndBuyStock(treasuryId, 100);
+        _depositToken(member, treasuryId, incomingToken, 100);
 
         assertEq(incomingToken.balanceOf(member), 1_000);
         assertEq(usdc.balanceOf(address(treasury)), 0);
+    }
+
+    function testInputConversionUsesConfiguredSlippageAtAndBelowBoundary() public {
+        vm.prank(owner);
+        treasury.setTreasuryInputToken(treasuryId, address(incomingToken), POOL_FEE);
+        vm.prank(owner);
+        treasury.setTreasurySlippageBps(treasuryId, 250);
+        MockUniswapV3Router(ROUTER).setOutputBps(USDC, 19_500);
+
+        assertEq(
+            _depositToken(member, treasuryId, incomingToken, 100),
+            390
+        );
+
+        MockUniswapV3Router(ROUTER).setOutputBps(USDC, 19_499);
+        vm.expectRevert(bytes("slippage"));
+        _depositToken(member, treasuryId, incomingToken, 100);
     }
 
     function testAdminSelectsStockAndMemberDepositBuysIt() public {
@@ -329,8 +381,7 @@ contract TestTreasury is Test {
         assertEq(initialStocks.length, 1);
         assertEq(initialStocks[0], address(stock));
 
-        vm.prank(member);
-        _depositUsdc(treasuryId, 100);
+        _depositUsdc(member, treasuryId, 100);
 
         vm.prank(owner);
         treasury.setTreasuryAdmin(treasuryId, admin);
@@ -346,8 +397,7 @@ contract TestTreasury is Test {
         assertEq(selectedStocks[0], address(stock));
         assertEq(selectedStocks[1], address(alternateStock));
 
-        vm.prank(member);
-        uint256 stockBought = _depositUsdc(treasuryId, 100);
+        uint256 stockBought = _depositUsdc(member, treasuryId, 100);
         assertEq(stockBought, 200);
         assertEq(alternateStock.balanceOf(address(treasury)), 200);
         assertEq(stock.balanceOf(address(treasury)), 200);
@@ -374,16 +424,14 @@ contract TestTreasury is Test {
         address[] memory remainingStocks = treasury.getTreasuryStocks(treasuryId);
         assertEq(remainingStocks.length, 0);
 
-        vm.prank(member);
-        _depositUsdc(treasuryId, 10);
+        _depositUsdc(member, treasuryId, 10);
         address[] memory repurchasedStocks = treasury.getTreasuryStocks(treasuryId);
         assertEq(repurchasedStocks.length, 1);
         assertEq(repurchasedStocks[0], address(alternateStock));
     }
 
     function testCreatorCanWithdrawStock() public {
-        vm.prank(owner);
-        _depositUsdc(treasuryId, 100);
+        _depositUsdc(owner, treasuryId, 100);
 
         vm.prank(owner);
         treasury.withdrawStock(treasuryId, address(stock), 200, recipient);
@@ -393,8 +441,7 @@ contract TestTreasury is Test {
     }
 
     function testNonAdminCannotWithdrawStock() public {
-        vm.prank(owner);
-        _depositUsdc(treasuryId, 100);
+        _depositUsdc(owner, treasuryId, 100);
 
         vm.expectRevert(
             abi.encodeWithSelector(StockTreasury.StockTreasury__NotTreasuryCreatorOrAdmin.selector, attacker)
@@ -421,22 +468,40 @@ contract TestTreasury is Test {
                 address(0)
             )
         );
-        vm.prank(member);
-        treasury.depositAndBuyStock(treasuryId, 100);
+        _depositUsdc(member, treasuryId, 100);
     }
 
     function testSwapRevertsWhenMinimumOutputIsNotMet() public {
         MockUniswapV3Router(ROUTER).setOutputMultiplier(address(stock), 1);
 
         vm.expectRevert(bytes("slippage"));
-        vm.prank(owner);
-        _depositUsdc(treasuryId, 100);
+        _depositUsdc(owner, treasuryId, 100);
 
         assertEq(usdc.balanceOf(owner), 1_000);
         assertEq(stock.balanceOf(address(treasury)), 0);
     }
 
-    function _depositUsdc(uint256 id, uint256 amount) private returns (uint256) {
-        return treasury.depositAndBuyStock(id, amount);
+    function _depositUsdc(
+        address payer,
+        uint256 id,
+        uint256 amount
+    ) private returns (uint256) {
+        return _depositToken(payer, id, usdc, amount);
+    }
+
+    function _depositToken(
+        address payer,
+        uint256 id,
+        IERC20 token,
+        uint256 amount
+    ) private returns (uint256) {
+        return processor.deposit(
+            treasury,
+            id,
+            token,
+            payer,
+            amount,
+            recipient
+        );
     }
 }

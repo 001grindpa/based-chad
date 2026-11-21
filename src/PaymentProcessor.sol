@@ -4,6 +4,7 @@ pragma solidity ^0.8.20;
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 
 interface IStockTreasury {
     function depositAndBuyStock(
@@ -60,11 +61,15 @@ contract CommunityPaymentProcessor is ReentrancyGuard {
     );
 
     modifier onlyOwner() {
-        if (msg.sender != owner) {
-            revert PaymentProcessor__Unauthorized();
-        }
-        _;
-    }
+         _onlyOwner();
+         _;
+     }
+ 
+     function _onlyOwner() view internal {
+         if (msg.sender != owner) {
+             revert PaymentProcessor__Unauthorized();
+         }
+     }
 
     constructor(
         address paymentToken_,
@@ -152,7 +157,12 @@ contract CommunityPaymentProcessor is ReentrancyGuard {
 
         // Match StockTreasury's allocation calculation.
         uint256 treasuryAllocation =
-            (actualReceived * percentage) / 100;
+            Math.mulDiv(
+                actualReceived,
+                percentage,
+                100,
+                Math.Rounding.Ceil
+            );
 
         if (treasuryAllocation == 0) {
             revert PaymentProcessor__InvalidAmount();
@@ -275,7 +285,7 @@ contract CommunityPaymentProcessor is ReentrancyGuard {
     /// @param token The ERC20 token to withdraw.
     /// @param amount The amount of tokens to withdraw.
     /// @param recipient The address that will receive the recovered tokens.
-    function EmergencyWithdrawer(
+    function emergencyWithdrawer(
         IERC20 token,
         uint256 amount,
         address recipient
