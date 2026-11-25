@@ -14,7 +14,6 @@ interface IUniswapV3SwapRouter {
         address tokenOut;
         uint24 fee;
         address recipient;
-        uint256 deadline;
         uint256 amountIn;
         uint256 amountOutMinimum;
         uint160 sqrtPriceLimitX96;
@@ -758,7 +757,6 @@ contract StockTreasury is ReentrancyGuard {
                 tokenOut: USDC,
                 fee: inputPoolFee,
                 recipient: address(this),
-                deadline: block.timestamp,
                 amountIn: amountIn,
                 amountOutMinimum: minUsdcAmount,
                 sqrtPriceLimitX96: 0
@@ -816,7 +814,6 @@ contract StockTreasury is ReentrancyGuard {
                 tokenOut: stock,
                 fee: stockPoolFee[stock],
                 recipient: address(this),
-                deadline: block.timestamp,
                 amountIn: usdcAmount,
                 amountOutMinimum: minStockAmount,
                 sqrtPriceLimitX96: 0

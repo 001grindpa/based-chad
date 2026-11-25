@@ -22,7 +22,6 @@ contract MockProcessorRouter {
     function exactInputSingle(
         IUniswapV3SwapRouter.ExactInputSingleParams calldata params
     ) external returns (uint256 amountOut) {
-        require(params.deadline >= block.timestamp, "expired");
         IERC20(params.tokenIn).safeTransferFrom(
             msg.sender,
             address(this),

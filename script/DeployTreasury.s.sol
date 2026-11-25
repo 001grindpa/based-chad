@@ -14,12 +14,12 @@ contract DeployStockTreasury is Script {
     CommunityPaymentProcessor processor;
 
     function run() external returns (StockTreasury, CommunityPaymentProcessor) {
-        address stockToken = vm.envAddress("STOCK_TOKEN");
+        address stockToken = 0xb200000000000000000000C2e324d24d7eEcd1fb/**vm.envAddress("STOCK_TOKEN")**/;
         uint24 poolFee = SafeCast.toUint24(
-            vm.envUint("UNISWAP_V3_POOL_FEE")
+            3000/**vm.envUint("UNISWAP_V3_POOL_FEE")**/
         );
-        uint256 buyPercentage = vm.envUint("TREASURY_BUY_PERCENTAGE");
-        address revenueRecipient = vm.envAddress("REVENUE_RECIPIENT");
+        uint256 buyPercentage = 10/**vm.envUint("TREASURY_BUY_PERCENTAGE")**/;
+        address revenueRecipient = 0xa638985221c7074a1418aa952664860152c161a3/**vm.envAddress("REVENUE_RECIPIENT")**/;
 
         vm.startBroadcast();
         stockTreasury = new StockTreasury(

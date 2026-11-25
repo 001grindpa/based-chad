@@ -43,7 +43,6 @@ contract MockUniswapV3Router {
     function exactInputSingle(
         IUniswapV3SwapRouter.ExactInputSingleParams calldata params
     ) external returns (uint256 amountOut) {
-        require(params.deadline >= block.timestamp, "expired");
         require(IERC20(params.tokenIn).transferFrom(msg.sender, address(this), params.amountIn), "transfer in");
         uint256 rateBps = outputRateBps[params.tokenOut];
         amountOut =
@@ -94,6 +93,13 @@ contract TestTreasury is Test {
     address private constant QUOTER = 0x3d4e44Eb1374240CE5F1B871ab261CD16335B76a;
     uint24 private constant POOL_FEE = 3000;
     uint24 private constant ALTERNATE_POOL_FEE = 500;
+
+    function testRouterSelectorMatchesSwapRouter02() public pure {
+        assert(
+            IUniswapV3SwapRouter.exactInputSingle.selector ==
+                bytes4(0x04e45aaf)
+        );
+    }
 
     StockTreasury private treasury;
     MockAuthorizedProcessor private processor;
