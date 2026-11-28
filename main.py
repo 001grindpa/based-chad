@@ -14,7 +14,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from agent.registry import seed_tokens
 from database import SessionLocal, initialize_database
-from routers import actions, auth, chat, pages
+from routers import actions, auth, chat, pages, treasury
 
 load_dotenv()
 
@@ -30,7 +30,7 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="Stocktalk", lifespan=lifespan)
+app = FastAPI(title="Basedchad", lifespan=lifespan)
 app.add_middleware(
     SessionMiddleware,
     secret_key=(
@@ -51,6 +51,7 @@ app.include_router(pages.router)
 app.include_router(auth.router)
 app.include_router(chat.router)
 app.include_router(actions.router)
+app.include_router(treasury.router)
 
 
 @app.exception_handler(404)

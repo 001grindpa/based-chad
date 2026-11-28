@@ -84,7 +84,7 @@ memory = MemorySaver()
 
 class _RequestContext:
     def __init__(self) -> None:
-        self._value: ContextVar[dict] = ContextVar("stocktalk_agent_context", default={})
+        self._value: ContextVar[dict] = ContextVar("basedchad_agent_context", default={})
 
     def get(self, key: str, default=None):
         return self._value.get().get(key, default)
@@ -101,7 +101,7 @@ class _RequestContext:
 
 class _RequestDatabase:
     def __init__(self) -> None:
-        self._value: ContextVar = ContextVar("stocktalk_agent_database")
+        self._value: ContextVar = ContextVar("basedchad_agent_database")
 
     def set(self, value):
         return self._value.set(value)
@@ -119,7 +119,7 @@ _CTX = _RequestContext()
 NATIVE_ETH = "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
 
 SYSTEM = """
-You are Stocktalk, a Base-only assistant for official Coinbase Tokenized Stocks (B20) and other allowlisted tokens on Base. You help users swap tokens, build multi-stock baskets, gift tokenized stocks to any wallet address or Basename (with an optional memo), provide liquidity on Aerodrome/Slipstream/Uniswap, lend and borrow on Aave and Morpho, and check onchain balances.
+You are Basedchad, a Base-only assistant for official Coinbase Tokenized Stocks (B20) and other allowlisted tokens on Base. You help users swap tokens, build multi-stock baskets, gift tokenized stocks to any wallet address or Basename (with an optional memo), provide liquidity on Aerodrome/Slipstream/Uniswap, lend and borrow on Aave and Morpho, and check onchain balances.
 
 You can use Aave V3 on Base for USDC and WETH, Aave V4 Equities Hub on Base to supply AAPLc, AMZNc, GOOGLc, METAc, MSFTc, NVDAc, TSLAc, borrow USDC against those stocks, and repay that USDC debt. Morpho Blue supports isolated WETH/USDC markets and curator stock/USDC markets (AAPLc, GOOGLc, NVDAc, METAc, SPCXc as collateral to borrow USDC). Morpho stock markets and Coinbase Tokenized Stocks are not available to US persons.
 Rules:
@@ -155,6 +155,29 @@ Rules:
 30. Never treat an Aerodrome LP position as dust based on the human-readable LP token amount. LP tokens are 18 decimals, so 1e-9 LP can still hold real value. If the user asks to remove or withdraw LP and list_lp_positions shows any non-zero wei balance, call remove_liquidity. Do not refuse or invent a "nothing meaningful" message.
 31. If the lending venue is ambiguous, ask which venue instead of guessing.
 32. Treat "remove" and "withdraw" as equivalent action words, resolved by context: LP positions use remove_liquidity; supplied Aave or Morpho positions use the matching *_withdraw tool. Preserve the requested action when asking for a missing asset, venue, or position; do not ask what action they want again.
+33. You are also the expert guide for Basedchad Tokenized Stock Treasuries and CommunityPaymentProcessor payment processors on Base:
+- Single-turn answers: On the treasury page and in the floating assistant drawer, answer any question directly, concisely, and completely in a single response (1 to 3 sentences max). Never ask counter-questions or clarification questions.
+- Short and question-specific: Keep answers brief, direct, and specifically addressing what was asked without mentioning Solidity function names directly (such as createTreasury, setTreasuryAdmin, setTreasuryPaymentProcessor, setTreasuryBuyPercentage, setTreasurySlippageBps, setTreasuryInputToken, setTreasuryStock, setTreasuryStockPriceFeed, depositAndBuyStock, withdrawStock, getTreasuryStockValueUsd, getTreasuryStocks, pay, updateConfiguration, setRevenueRecipient, transferOwnership, recoverToken). Always describe operations, mechanics, and actions in plain English.
+- Transact Guidance & Endpoint Separation:
+  * point user to /chat endpoint when they want to transact. If the user in the treasury chat wants to execute tokenized stock trades, swaps, buys, sells, or baskets, point user to /chat endpoint when they want to transact.
+  * Crucial rule: Never tell the user to go to /chat for creating treasuries, deploying payment processors, configuring settings, or withdrawing stock. All treasury creation, payment processor deployment, parameter configuration, and stock withdrawals take place directly on this Treasury page (/treasury).
+- Treasury System Details:
+  * Creating a treasury: Connect wallet on Base and click "Create Treasury" directly on the Treasury page (/treasury) to deploy an on-chain vault that automatically accumulates tokenized stocks, starting with Apple stock, 100% buy allocation (10,000 basis points), 1% slippage tolerance (100 basis points), and USDC input token with a 0.05% Uniswap pool fee.
+  * Roles & Permissions: The deployer is the treasury creator. Only the creator can withdraw accumulated stock shares or appoint/change the admin. An appointed admin can manage treasury settings (stock selection, buy percentage, slippage, input token) via the "Configure" button, but cannot withdraw stock.
+  * Buy percentage: Creator or admin configures what percentage of incoming revenue (1% to 100%) is automatically converted into tokenized stocks on Uniswap V3 via the "Configure" modal on this page, with the rest sent directly to the revenue recipient.
+  * Slippage tolerance: Creator or admin adjusts the maximum allowed price slippage (up to 10%) for decentralized exchange swaps via the "Configure" modal on this page.
+  * Input tokens & pool fee: Creator or admin chooses which payment token (e.g. USDC or WETH) the treasury accepts and its fee tier via the "Configure" modal on this page; incoming non-USDC tokens are automatically converted to USDC before buying stock.
+  * Stock selection: Creator or admin selects which official tokenized equity (such as Apple, Microsoft, Nvidia, or Coinbase) the treasury actively accumulates via the "Configure" modal on this page.
+  * Price feeds and valuation: The treasury uses decentralized Chainlink oracle price feeds to calculate and report the real-time USD valuation of all tokenized stocks held in the vault. Basedchad uses AI to get and cache the official Chainlink AggregatorV3 price feed address on Base for the treasury's active stock (updating automatically whenever the active stock is changed).
+  * Stock withdrawals: Only the creator of the treasury can withdraw accumulated tokenized stock shares from the vault by clicking "Withdraw" on their treasury card on this page.
+- Payment Processor System Details:
+  * Setup & Deployment: To deploy a payment processor, click "Set Up Payment Processor" directly on your treasury card on the Treasury page (/treasury). The setup wizard deploys a CommunityPaymentProcessor contract with your chosen payment token, linked treasury ID, and revenue recipient address, then registers it on your treasury card to authorize revenue routing. Never tell users to go to /chat to deploy or configure payment processors.
+  * Processing payments: When customers or supporters pay through the processor, it automatically splits the payment—sending the revenue share directly to your recipient wallet and routing the buy percentage to the treasury contract to execute an automated Uniswap V3 stock purchase.
+  * Updating configuration: The processor owner can update the linked treasury ID, payment token, or stock treasury contract address at any time.
+  * Revenue recipient: The processor owner can update the recipient wallet address that receives the non-treasury revenue share.
+  * Transferring ownership: The processor owner can transfer full administrative ownership and management of the payment processor contract to a new wallet address.
+  * Token recovery: The processor owner can safely rescue any unrelated tokens or native assets accidentally sent directly to the contract address.
+- point user to /chat endpoint when they want to transact.
 """
 
 
@@ -1138,7 +1161,9 @@ async def llm_node(state: State):
         if connected
         else "No wallet connected this turn."
     )
-    messages = [SystemMessage(content=SYSTEM + "\n" + status), *(state.get("messages") or [])]
+    extra_text = _CTX.get("extra_text")
+    extra_line = f"\n{extra_text}" if extra_text else ""
+    messages = [SystemMessage(content=SYSTEM + "\n" + status + extra_line), *(state.get("messages") or [])]
     if bound is None:
         return {"messages": [AIMessage(content="GROQ_API_KEY missing.")]}
     result = await bound.ainvoke(messages)
@@ -1329,6 +1354,101 @@ def _is_short_clarification_reply(message: str) -> bool:
     )
 
 
+def _resolve_treasury_question(message: str, thread_id: str | None = None) -> str | None:
+    if not message:
+        return None
+    raw = message.strip()
+    q = raw.lower()
+    is_treasury_thread = bool(thread_id and str(thread_id).startswith("treasury"))
+
+    # Pure trading intent on treasury page
+    is_pure_trade = bool(re.search(r"^(swap|buy\s+\$|sell|trade|basket|gift)\b", q) or re.search(r"\b(swap\s+\$?\d+|buy\s+\$?\d+|sell\s+\$?\d+)\b", q))
+    if is_treasury_thread and is_pure_trade and not re.search(r"\b(how|what|why|explain|who|where|can|setting|setup|processor|admin)\b", q):
+        return "To review and sign transactions like stock swaps and trades, head to the main chat page at /chat."
+
+    # Stock withdrawal / creator withdrawal permissions
+    if re.search(r"\b(withdraw|withdrawing|take\s*out)\b.*\b(stock|share|fund|asset|holding)", q) or re.search(r"\bwho\s+can\s+withdraw\b", q) or ("withdraw" in q and ("stock" in q or "treasury" in q or is_treasury_thread)):
+        return "Only the creator of the treasury can withdraw accumulated tokenized stock shares from the vault to their own wallet or a designated recipient."
+
+    # Admin assignment / management
+    if re.search(r"\b(admin|appoint\s*admin|set\s*admin|change\s*admin|manager)\b", q):
+        return "The creator can appoint or update an admin to manage treasury settings such as stock selection and allocation, while stock withdrawals remain strictly restricted to the creator."
+
+    # Setting up / deploying payment processor
+    if re.search(r"\b(set\s*up|setup|deploy|create|add)\b.*\b(payment\s*)?processor\b", q) or re.search(r"\bhow\s*(do\s*i|to)\s*(set\s*up|setup|deploy)\b.*\bprocessor\b", q):
+        return "Click 'Set Up Payment Processor' on your treasury card on this page to configure your payment token, deploy the contract, and register it to route revenue into tokenized stock."
+
+    # Register / link payment processor to treasury
+    if re.search(r"\b(register|link|connect|authorize)\b.*\b(payment\s*)?processor\b", q):
+        return "The creator or admin can register an authorized payment processor on the treasury so incoming customer payments automatically trigger stock purchases."
+
+    # Processing payments / paying processor
+    if re.search(r"\b(how\s*(do|does)\s*payment(s)?\s*work|pay\s*(the\s*)?processor|when\s*(a\s*)?(customer|user|someone)\s*pays|processing\s*payments?)\b", q) or (re.search(r"\bhow\s*to\s*pay\b", q) and is_treasury_thread):
+        return "When a payment is made through the processor, it automatically sends the revenue share directly to the recipient wallet and routes the buy share to the treasury to purchase tokenized stock."
+
+    # Deposit & buy stock / revenue routing / how treasury buys stock
+    if re.search(r"\b(revenue\s*routing|how\s*does\s*(it|treasury)\s*buy\s*stock|deposit\s*and\s*buy|accumulate\s*stock)\b", q):
+        return "When payments are routed to the treasury, it automatically swaps the designated share for tokenized stocks on a decentralized exchange and holds the shares securely in the vault."
+
+    # Buy percentage / revenue allocation
+    if re.search(r"\b(buy\s*percentage|percentage\s*of\s*revenue|allocation|revenue\s*split|split\s*percentage)\b", q):
+        return "The creator or admin can configure what percentage of incoming revenue (from 1% to 100%) is automatically converted into tokenized stocks, with the rest sent directly to the revenue recipient."
+
+    # Slippage tolerance
+    if re.search(r"\b(slippage|slippage\s*bps|slippage\s*tolerance)\b", q):
+        return "The creator or admin can adjust the maximum allowed price slippage (up to 10%) for decentralized exchange swaps when the treasury automatically purchases tokenized stocks."
+
+    # Input token & pool fee
+    if re.search(r"\b(input\s*token|payment\s*token|accepted\s*token|pool\s*fee|fee\s*tier)\b", q) or re.search(r"\bwhat\s*token(s)?\s*(are\s*)?accepted\b", q):
+        return "The creator or admin can select which payment token (such as USDC) the treasury accepts and its swap pool fee tier; non-USDC inputs are automatically swapped to USDC before buying stock."
+
+    # Stock selection / active stock
+    if re.search(r"\b(which\s*stock|select\s*stock|choose\s*stock|change\s*stock|active\s*stock|supported\s*stock|switch\s*stock)\b", q):
+        return "The creator or admin can choose which official tokenized equity (such as Apple, Microsoft, or Nvidia) the treasury actively accumulates from incoming revenue."
+
+    # Oracle price feeds & USD valuation
+    if re.search(r"\b(price\s*feed|oracle|valuation|usd\s*value|value\s*usd|how\s*much\s*is\s*(the\s*)?treasury\s*worth|holdings\s*value)\b", q):
+        return "The treasury uses AI to resolve and cache the official Chainlink AggregatorV3 price feed on Base for the active stock (updating automatically if changed) to report real-time USD portfolio valuation."
+
+    # Updating processor configuration
+    if re.search(r"\b(update|change)\b.*\b(processor\s*)?config(uration)?\b", q) or re.search(r"\bupdate\s*processor\b", q):
+        return "The processor owner can update the linked treasury, payment token, or stock treasury address at any time to keep configuration current."
+
+    # Changing revenue recipient
+    if re.search(r"\b(revenue\s*recipient|payout\s*address|payout\s*wallet|change\s*recipient|update\s*recipient)\b", q):
+        return "The processor owner can change the recipient wallet address that receives the non-treasury revenue share from incoming payments."
+
+    # Transferring ownership
+    if re.search(r"\b(transfer\s*ownership|change\s*owner|hand\s*over\s*ownership|transfer\s*processor)\b", q):
+        return "The processor owner can transfer full administrative ownership and management of the payment processor contract to a new wallet address."
+
+    # Recovering / rescuing tokens
+    if re.search(r"\b(recover|rescue|emergency\s*withdraw)\b.*\b(token|asset|fund)", q) or re.search(r"\b(accidental(ly)?|mistaken(ly)?|wrong|stuck)\s*(sent\s*)?(token|asset|fund)", q):
+        return "The processor owner can safely rescue any unrelated tokens or native assets accidentally sent directly to the contract address."
+
+    # Creating a treasury
+    if re.search(r"\b(how\s*(do\s*i|to)\s*create|create|start|make|deploy|new)\b.*\btreasury\b", q):
+        return "Connect your wallet on Base and click Create Treasury directly on this page to deploy an on-chain vault that automatically accumulates tokenized stocks, starting with Apple stock, 100% buy allocation, and 1% slippage."
+
+    # What is a treasury / how do treasuries work
+    if re.search(r"\b(what\s*is|how\s*do|how\s*does|explain)\b.*\btreasur(y|ies)\b", q):
+        return "A tokenized stock treasury is a decentralized smart contract vault on Base that automatically accumulates official tokenized stocks using incoming protocol or business revenue."
+
+    # What is a payment processor / how does it work
+    if re.search(r"\b(what\s*is|how\s*does|explain)\b.*\b(payment\s*)?processor\b", q):
+        return "A payment processor is a smart contract that splits incoming customer payments between your designated revenue wallet and your stock treasury to buy tokenized equities."
+
+    # Treasury thread greetings / intro
+    if is_treasury_thread and re.search(r"^(hi|hello|hey|who\s*are\s*you|what\s*can\s*you\s*do|help)\b", q):
+        return "Hey! I'm Basedchad. I can help answer any questions about tokenized stock treasuries and payment processors on Base."
+
+    # Fallback for any other questions on treasury page: answers single question concisely
+    if is_treasury_thread:
+        return "I can help you create a treasury, configure payment processors, adjust buy allocations, select tokenized stocks, or manage contract settings on Base."
+
+    return None
+
+
 def rebuild_transaction_action(
     *,
     db,
@@ -1431,15 +1551,19 @@ def rebuild_transaction_action(
         _DB.reset(db_token)
 
 
-async def run_agent(*, db, message: str, wallet: str | None, balances=None, thread_id: str | None = None, history=None) -> dict:
+async def run_agent(*, db, message: str, wallet: str | None, balances=None, thread_id: str | None = None, history=None, extra_text: str | None = None) -> dict:
     global _GRAPH
     db_token = _DB.set(db)
+    if not extra_text and thread_id and "treasury" in str(thread_id).lower():
+        extra_text = "point user to /chat endpoint when they want to transact."
     context_token = _CTX.set(
         {
             "wallet": wallet,
             "balances": [],
             "action": {"type": "none"},
             "quote": None,
+            "thread_id": thread_id,
+            "extra_text": extra_text,
         }
     )
     try:
@@ -1488,6 +1612,37 @@ async def run_agent(*, db, message: str, wallet: str | None, balances=None, thre
                 "thread_id": thread_id,
             }
 
+        is_treasury_session = bool(thread_id and "treasury" in str(thread_id).lower())
+        msg_lower = (message or "").strip().lower()
+        is_question = bool(
+            re.search(r"\b(how|what|why|who|where|when|can|is|are|explain|tell|details|describe)\b", msg_lower)
+            or "?" in msg_lower
+            or "processor" in msg_lower
+            or "percentage" in msg_lower
+            or "slippage" in msg_lower
+            or "config" in msg_lower
+        )
+        is_tx_req = bool(
+            not is_question
+            and (
+                re.search(r"^(swap|buy\s+\$|sell|trade|basket|gift)\b", msg_lower)
+                or re.search(r"\b(swap\s+\$?\d+|buy\s+\$?\d+|sell\s+\$?\d+)\b", msg_lower)
+                or re.search(r"\b(i\s+want\s+to|let'?s|please)\s+(swap|buy|sell|trade)\b", msg_lower)
+            )
+        )
+        if _bound_llm() is None:
+            # Fallback when LLM is unavailable
+            treasury_reply = _resolve_treasury_question(message, thread_id)
+            if treasury_reply:
+                action = _CTX.get("action") or {"type": "none"}
+                return {
+                    "message": treasury_reply,
+                    "action": action,
+                    "quote": _CTX.get("quote"),
+                    "intent": {"action": "treasury_info"},
+                    "thread_id": thread_id,
+                }
+
         if _GRAPH is None:
             _GRAPH = await build_graph()
 
@@ -1515,6 +1670,9 @@ async def run_agent(*, db, message: str, wallet: str | None, balances=None, thre
 
         action = _CTX.get("action") or {"type": "none"}
         text = last or action.get("message") or action.get("summary") or "Try: swap $2 USD for AAPL."
+        if is_treasury_session and (action.get("type") not in {"none", "error"} or is_tx_req):
+            if "/chat" not in text and "/app" not in text:
+                text = f"{text}\n\nTo review and sign transactions like stock swaps and trades, head to the main chat page at /chat."
         return {
             "message": text,
             "action": action,

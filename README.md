@@ -1,9 +1,10 @@
-# Stocktalk
+# Basedchad
 
-Stocktalk is a non-custodial, natural-language DeFi assistant for official Coinbase Tokenized Stocks and other allowlisted assets on Base (Chain ID `8453`). Users can request swaps, liquidity operations, Aave and Morpho actions, stock gifting, portfolio information, and market research through chat. Transactions are prepared for review and signed in the user's wallet.
+Basedchad is a non-custodial, natural-language DeFi assistant and tokenized stock treasury platform for official Coinbase Tokenized Stocks and other allowlisted assets on Base (Chain ID `8453`). Users can request swaps, liquidity operations, Aave and Morpho actions, stock gifting, portfolio information, and market research through chat, as well as create and manage automated on-chain stock treasuries. Transactions are prepared for review and signed in the user's wallet.
 
 ## Features
 
+- **Tokenized Stock Treasuries (`/treasury`)**: Create non-custodial stock treasuries on Base Mainnet, inspect on-chain stock balances and valuations, and deploy dedicated `CommunityPaymentProcessor` contracts to route protocol revenue into stock accumulation.
 - Multi-route swap planning across 1inch, KyberSwap, Odos, Aerodrome Slipstream, Aerodrome V2, and 0x when the relevant providers are available.
 - Liquidity management for Aerodrome V2, Slipstream, and Uniswap V3 positions.
 - Aave V3 actions for USDC and WETH supply, borrow, repay, and withdraw flows.
@@ -20,17 +21,32 @@ The database-backed token registry includes 219+ official Coinbase Tokenized Sto
 
 ## Architecture
 
-- Frontend: Jinja templates, vanilla JavaScript, Privy SDK, Ethers.js, and responsive CSS.
-- Backend: FastAPI application in `main.py`, with page, auth, chat, and action routers.
+- Frontend: Jinja templates, vanilla JavaScript, Privy SDK, Ethers.js v6, and responsive CSS with dark/light themes.
+- Backend: FastAPI application in `main.py`, with page, treasury, auth, chat, and action routers.
 - Agent: LangGraph and LangChain orchestration with an OpenRouter-backed model, deterministic protocol tools, and MCP tools.
 - Protocol services: Base RPC and transaction-building helpers under `services/`.
 - Persistence: SQLAlchemy stores completed trade history and the token registry in `stocks.db`; agent memory is process-local and is not persisted in SQLite.
 
-## Payment Processor Contracts
+## Stock Treasuries & Community Payment Processors
 
-The Foundry deployment script deploys a `StockTreasury`, creates and configures a USDC treasury, deploys a `CommunityPaymentProcessor`, and authorizes that processor to call the treasury. Set `STOCK_TOKEN`, `UNISWAP_V3_POOL_FEE`, `TREASURY_BUY_PERCENTAGE`, and `REVENUE_RECIPIENT` before running `DeployStockTreasury`. The deployment account becomes the treasury creator and processor owner.
+Basedchad includes a dedicated mobile-friendly Treasury interface at `/treasury`:
+- **Configured Treasury Contract**: `0x6CEAf2639473634c0a70F76122a4E7725c470e77` on Base Mainnet (Chain ID `8453`).
+- **Create Treasury**: Connected users can invoke `createTreasury()` on the configured contract. The transaction receipt is parsed for the `TreasuryCreated` event to identify the new treasury ID.
+- **Treasury Dashboard**: Discovers treasuries for the connected wallet by enumerating `[0, nextTreasuryId - 1]` and verifying against `treasuryCreator` / `treasuryAdmin`. Displays active stock, held token balances, buy percentages, slippage tolerances, configured input tokens, and total portfolio valuation. If a stock balance exists without a configured price feed, the value is honestly reported as unavailable with an explanatory note rather than a misleading zero.
+- **Deploying CommunityPaymentProcessor**: Treasury owners can deploy and register a `CommunityPaymentProcessor` contract via an interactive setup wizard:
+  1. *Payment Token & Revenue Recipient*: Collects and validates the payment token and revenue recipient.
+  2. *Input Token Alignment*: The contract requires `treasuryInputToken(treasuryId)` to match the processor's payment token. If unconfigured or mismatched, the wizard guides the user to call `setTreasuryInputToken()` first.
+  3. *Browser-side Deployment*: Uses Foundry-compiled artifacts (`CommunityPaymentProcessor.json`) and the user's connected wallet (via `ethers.ContractFactory`) to deploy the processor with `(paymentToken, stockTreasury, treasuryId, revenueRecipient)`.
+  4. *Registration*: Calls `setTreasuryPaymentProcessor(treasuryId, deployedProcessorAddress)` to authorize the processor.
+- All state-changing transactions are signed directly in the user's wallet. The server never holds private keys.
 
-Integrate the processor address into the Dapp and have users approve it for USDC before calling `pay(grossAmount)`. The processor routes the configured percentage to the treasury and sends the remainder to the configured revenue recipient; users do not call the treasury directly.
+### Building Contract Artifacts
+
+Solidity contracts are compiled with Foundry:
+```bash
+forge build
+```
+Compiled JSON artifacts in `out/` provide the contract ABI and bytecode. The application also bundles production artifacts in `static/contracts/` and serves them via `GET /api/treasury/contracts`.
 
 ## Requirements
 
@@ -118,7 +134,7 @@ what is the current price of Ethereum?
 
 ## Security
 
-Stocktalk never requests or stores private keys or seed phrases. The server prepares transaction data and the connected wallet reviews and signs it. The application is intended for eligible non-US users interacting with Coinbase Tokenized Stocks on Base and is not financial, investment, or legal advice.
+Basedchad never requests or stores private keys or seed phrases. The server prepares transaction data and the connected wallet reviews and signs it. The application is intended for eligible non-US users interacting with Coinbase Tokenized Stocks on Base and is not financial, investment, or legal advice.
 
 ## License
 

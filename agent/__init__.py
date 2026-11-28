@@ -1,1 +1,1 @@
-# Stocktalk LangGraph agent package.
+# Basedchad LangGraph agent package.

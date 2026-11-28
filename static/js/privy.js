@@ -243,13 +243,13 @@
 
         case "eth_sendTransaction": {
           const txData = params[0];
-          if (!txData || !txData.to) throw new Error("Invalid transaction parameters.");
+          if (!txData) throw new Error("Invalid transaction parameters.");
 
           const txReq = {
-            to: txData.to,
             data: txData.data || "0x",
             value: txData.value ? BigInt(txData.value) : 0n,
           };
+          if (txData.to) txReq.to = txData.to;
           if (txData.gas) txReq.gasLimit = BigInt(txData.gas);
           if (txData.gasLimit) txReq.gasLimit = BigInt(txData.gasLimit);
 
@@ -413,10 +413,12 @@
 
       const params = {
         from: activeWallet,
-        to: txReq.to,
         data: txReq.data || "0x",
         value: valueHex,
       };
+      if (txReq.to) {
+        params.to = txReq.to;
+      }
 
       if (txReq.gasLimit) {
         params.gas =

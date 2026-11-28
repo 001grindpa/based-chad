@@ -5,15 +5,17 @@
   <header class="chat-topbar">
     <div class="topbar-left">
       <a href="/" class="topbar-brand" title="Return to Landing Page">
-        <img src="/static/img/stocktalk-logo.png" alt="Stocktalk Logo" class="topbar-logo" />
-        <span class="topbar-title">Stocktalk</span>
+        <img src="/static/img/basedchad-logo.png" alt="Basedchad Logo" class="topbar-logo" />
+        <span class="topbar-title">Basedchad</span>
       </a>
     </div>
 
     <div class="topbar-right">
+      <a href="/treasury" class="btn btn-secondary topbar-treasury-btn" id="nav-treasury-btn">Open Treasury</a>
       {{ theme_toggle() }}
 
       <div class="wallet-controls">
+        <span id="network-pill" class="network-pill" hidden style="display:none;"><span class="base-dot"></span> Base Mainnet</span>
         <button id="wallet-btn" type="button" class="wallet-btn" aria-haspopup="true" aria-expanded="false">Connect wallet</button>
         <div id="wallet-choice-popup" class="wallet-choice-popup" role="dialog" aria-label="Connect with Privy" hidden>
           <div class="privy-modal-header">
@@ -59,9 +61,13 @@
         </div>
         <div id="wallet-copy-popup" class="wallet-copy-popup" role="menu" hidden>
           <button id="copy-wallet-address" type="button" aria-label="Copy wallet address" title="Copy wallet address">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span>Copy Address</span>
           </button>
-          <button id="disconnect-btn" type="button" class="disconnect-btn" role="menuitem">Disconnect</button>
+          <button id="disconnect-btn" type="button" class="disconnect-btn" role="menuitem">
+            <svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <span>Disconnect</span>
+          </button>
         </div>
       </div>
       <button id="history-toggle" type="button" class="history-toggle" aria-label="Open sidebar" aria-expanded="false" aria-controls="history-mobile-panel">
@@ -76,7 +82,7 @@
       <p id="attestation-copy">Coinbase Tokenized Stocks are for eligible non-US persons only. Not available to US persons.</p>
       <label class="attestation-check">
         <input id="attestation-checkbox" type="checkbox" />
-        <span>I confirm I am not a US person, I am not located in the United States, and I am using Stocktalk from an eligible jurisdiction.</span>
+        <span>I confirm I am not a US person, I am not located in the United States, and I am using Basedchad from an eligible jurisdiction.</span>
       </label>
       <button id="attestation-continue" type="button" class="attestation-continue" disabled>Continue</button>
     </div>
@@ -159,7 +165,7 @@
 </div>
 
 <script>
-  window.STOCKTALK = {
+  window.STOCKTALK = window.BASEDCHAD = {
     chainId: 8453,
     demoAllowMock: {{ demo_allow_mock | tojson }},
     privyAppId: {{ privy_app_id | tojson }},

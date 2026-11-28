@@ -21,7 +21,7 @@ def build_siwe_message(address: str, nonce: str) -> str:
     """
     issued_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     return (
-        "Stocktalk\n"
+        "Basedchad\n"
         "Sign in to prove you own this Base wallet.\n"
         f"Address: {address}\n"
         f"Nonce: {nonce}\n"

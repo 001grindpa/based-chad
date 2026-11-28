@@ -1,0 +1,590 @@
+{% extends "layout.html" %}
+
+{% block body %}
+<div class="treasury-page">
+  <header class="chat-topbar treasury-topbar">
+    <div class="topbar-left">
+      <a href="/" class="topbar-brand" title="Return to Landing Page">
+        <img src="/static/img/basedchad-logo.png" alt="Basedchad Logo" class="topbar-logo" />
+        <span class="topbar-title">Basedchad</span>
+      </a>
+      <span class="topbar-badge">Treasury</span>
+    </div>
+
+    <div class="topbar-right">
+      <a href="/chat?from_landing=1" class="btn btn-secondary topbar-chat-btn">Open Chat</a>
+      {{ theme_toggle() }}
+
+      <div class="wallet-controls">
+        <span id="network-pill" class="network-pill" hidden style="display:none;"><span class="base-dot"></span> Base Mainnet</span>
+        <button id="wallet-btn" type="button" class="wallet-btn" aria-haspopup="true" aria-expanded="false">Connect wallet</button>
+        <div id="wallet-choice-popup" class="wallet-choice-popup" role="dialog" aria-label="Connect with Privy" hidden>
+          <div class="privy-modal-header">
+            <span class="privy-modal-title">Select Wallet</span>
+            <button id="privy-close-btn" type="button" class="privy-close-btn" aria-label="Close connection modal">×</button>
+          </div>
+          <div class="privy-wallet-options">
+            <button id="connect-coinbase-wallet" type="button" class="privy-wallet-option" data-wallet="coinbase">
+              <img src="/static/img/coinbase.svg" class="wallet-option-icon" alt="" aria-hidden="true" width="28" height="28">
+              <div class="wallet-option-text">
+                <span class="wallet-option-name">Coinbase Wallet</span>
+                <span class="wallet-option-badge">Base native</span>
+              </div>
+            </button>
+            <button id="connect-metamask-wallet" type="button" class="privy-wallet-option" data-wallet="metamask">
+              <img src="/static/img/metamask.svg" class="wallet-option-icon" alt="" aria-hidden="true" width="28" height="28">
+              <div class="wallet-option-text">
+                <span class="wallet-option-name">MetaMask</span>
+                <span class="wallet-option-sub">EVM browser wallet</span>
+              </div>
+            </button>
+            <button id="connect-okx-wallet" type="button" class="privy-wallet-option" data-wallet="okx">
+              <img src="/static/img/okx.svg" class="wallet-option-icon" alt="" aria-hidden="true" width="28" height="28">
+              <div class="wallet-option-text">
+                <span class="wallet-option-name">OKX Wallet</span>
+                <span class="wallet-option-sub">OKX Web3 wallet</span>
+              </div>
+            </button>
+            <button id="connect-other-wallet" type="button" class="privy-wallet-option" data-wallet="other">
+              <img src="/static/img/wallet-other.svg" class="wallet-option-icon" alt="" aria-hidden="true" width="28" height="28">
+              <div class="wallet-option-text">
+                <span class="wallet-option-name">Other browser wallet</span>
+                <span class="wallet-option-sub">Rainbow, Rabby, etc.</span>
+              </div>
+            </button>
+          </div>
+          <div class="privy-footer-badge">
+            <span class="privy-footer-text">Powered by</span>
+            <span class="privy-brand-name">
+              <svg class="privy-spark-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0L9.8 6.2L16 8L9.8 9.8L8 16L6.2 9.8L0 8L6.2 6.2L8 0Z"/></svg>
+              Privy
+            </span>
+          </div>
+        </div>
+        <div id="wallet-copy-popup" class="wallet-copy-popup" role="menu" hidden>
+          <button id="copy-wallet-address" type="button" aria-label="Copy wallet address" title="Copy wallet address">
+            <svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span>Copy Address</span>
+          </button>
+          <button id="disconnect-btn" type="button" class="disconnect-btn" role="menuitem">
+            <svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <span>Disconnect</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Network & Contract Banner Alerts -->
+  <div class="treasury-alerts-container" id="treasury-alerts" aria-live="assertive"></div>
+
+  <main class="treasury-container">
+    <!-- Header Section -->
+    <section class="treasury-hero">
+      <div class="treasury-hero-content">
+        <h1 class="treasury-title">Tokenized Stock Treasuries</h1>
+        <p class="treasury-subtitle">
+          Create non-custodial stock treasuries on Base. Accumulate official Coinbase Tokenized Stocks automatically from your app or community revenue using <code class="code-inline">CommunityPaymentProcessor</code>.
+        </p>
+      </div>
+
+      <div class="treasury-hero-actions">
+        <button id="create-treasury-btn" class="btn btn-primary btn-large">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          Create Treasury
+        </button>
+        <button id="refresh-treasuries-btn" class="btn btn-secondary" title="Refresh on-chain data">
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          Refresh
+        </button>
+      </div>
+    </section>
+
+    <!-- Contract Status Card -->
+    <div class="treasury-contract-bar">
+      <div class="contract-meta-item">
+        <span class="meta-label">Configured Treasury Contract</span>
+        <div class="meta-value-row">
+          <a id="contract-address-link" href="https://basescan.org/address/{{ treasury_address }}" target="_blank" rel="noopener" class="mono-link">
+            {{ treasury_address }}
+          </a>
+          <button class="btn-icon-subtle copy-btn" data-copy="{{ treasury_address }}" aria-label="Copy contract address" title="Copy address">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="contract-meta-item">
+        <span class="meta-label">Total Treasuries On-Chain</span>
+        <span class="meta-value" id="global-next-treasury-id">—</span>
+      </div>
+      <div class="contract-meta-item">
+        <span class="meta-label">Your Treasuries</span>
+        <span class="meta-value" id="user-treasury-count">—</span>
+      </div>
+    </div>
+
+    <!-- Active Tx Feedback Banner -->
+    <div id="tx-status-banner" class="tx-status-banner" hidden style="display:none;" role="status" aria-live="polite">
+      <div class="tx-spinner" aria-hidden="true"></div>
+      <div class="tx-status-content">
+        <div class="tx-status-title" id="tx-status-title">Transaction in progress...</div>
+        <div class="tx-status-desc" id="tx-status-desc">Please approve the transaction in your wallet.</div>
+        <div class="tx-status-link" id="tx-status-link-wrapper" hidden style="display:none;">
+          <a id="tx-status-link" href="" target="_blank" rel="noopener" class="mono-link">View on BaseScan →</a>
+        </div>
+      </div>
+      <button id="tx-status-close" class="btn-icon-subtle" aria-label="Dismiss banner">×</button>
+    </div>
+
+    <!-- Main Dashboard Body -->
+    <section class="treasury-dashboard" id="treasury-dashboard" aria-label="Treasuries Dashboard">
+      <!-- Loading State -->
+      <div id="dashboard-loading" class="dashboard-state-card" hidden style="display:none;">
+        <div class="dash-spinner"></div>
+        <h3>Reading Base on-chain state...</h3>
+        <p>Scanning treasuries and configuration for your connected address.</p>
+      </div>
+
+      <!-- Disconnected State -->
+      <div id="dashboard-disconnected" class="dashboard-state-card">
+        <div class="state-icon-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>
+        </div>
+        <h2>Wallet Disconnected</h2>
+        <p>Connect your wallet using the button in the top navigation to view or manage your stock treasuries on Base.</p>
+      </div>
+
+      <!-- Empty State (Connected, 0 Owned) -->
+      <div id="dashboard-empty" class="dashboard-state-card" hidden style="display:none;">
+        <div class="state-icon-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+        </div>
+        <h2>No Treasuries Found</h2>
+        <p>You don't own any stock treasuries on this contract yet. Create your first treasury to start accumulating tokenized stocks from protocol revenue.</p>
+        <button id="empty-create-btn" class="btn btn-primary">Create Your First Treasury</button>
+      </div>
+
+      <!-- Treasury List / Grid -->
+      <div id="treasuries-grid" class="treasuries-grid" hidden style="display:none;"></div>
+    </section>
+  </main>
+
+  <!-- MODAL: Create Treasury Confirmation -->
+  <div id="modal-create-treasury" class="app-modal" role="dialog" aria-modal="true" aria-labelledby="modal-create-title" hidden>
+    <div class="app-modal-backdrop" data-close-modal></div>
+    <div class="app-modal-card">
+      <div class="app-modal-header">
+        <h3 id="modal-create-title">Create Stock Treasury</h3>
+        <button type="button" class="modal-close-btn" data-close-modal aria-label="Close modal">×</button>
+      </div>
+      <div class="app-modal-body">
+        <p class="modal-intro">
+          This initiates a transaction on Base to call <code class="code-inline">createTreasury()</code> on the configured contract.
+        </p>
+
+        <div class="modal-detail-box">
+          <div class="detail-row">
+            <span class="detail-label">Contract Address</span>
+            <span class="detail-val mono">{{ treasury_address }}</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Network</span>
+            <span class="detail-val">Base</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Initial Stock</span>
+            <span class="detail-val">AAPLc (Apple Tokenized Stock)</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Initial Buy %</span>
+            <span class="detail-val">100% of revenue allocation</span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Default Slippage</span>
+            <span class="detail-val">1.00% (100 bps)</span>
+          </div>
+        </div>
+
+        <div class="callout-box">
+          <strong>Note:</strong> A new treasury does not have an input token configured yet. After creation, you can configure your payment token and deploy a <code class="code-inline">CommunityPaymentProcessor</code>.
+        </div>
+      </div>
+      <div class="app-modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+        <button type="button" id="confirm-create-treasury-btn" class="btn btn-primary">Sign & Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Setup & Deploy CommunityPaymentProcessor -->
+  <div id="modal-processor-wizard" class="app-modal" role="dialog" aria-modal="true" aria-labelledby="modal-processor-title" hidden>
+    <div class="app-modal-backdrop" data-close-modal></div>
+    <div class="app-modal-card modal-large">
+      <div class="app-modal-header">
+        <div class="modal-header-titles">
+          <h3 id="modal-processor-title">Deploy Payment Processor</h3>
+          <span class="modal-header-sub" id="wizard-treasury-sub">For Treasury #—</span>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal aria-label="Close modal">×</button>
+      </div>
+
+      <div class="app-modal-body">
+        <!-- Wizard Steps Indicator -->
+        <div class="wizard-steps" aria-label="Wizard progress">
+          <div class="wizard-step is-active" id="step-indicator-1">
+            <span class="step-num">1</span>
+            <span class="step-name">Parameters</span>
+          </div>
+          <div class="wizard-step" id="step-indicator-2">
+            <span class="step-num">2</span>
+            <span class="step-name">Input Token Check</span>
+          </div>
+          <div class="wizard-step" id="step-indicator-3">
+            <span class="step-num">3</span>
+            <span class="step-name">Deploy & Register</span>
+          </div>
+        </div>
+
+        <form id="processor-form" novalidate onsubmit="return false;">
+          <input type="hidden" id="wizard-treasury-id" value="">
+
+          <!-- Form Step 1: Configuration Parameters -->
+          <div class="wizard-pane is-visible" id="wizard-pane-1">
+            <div class="form-group">
+              <label for="wizard-payment-token" class="form-label">
+                Payment Token Address
+                <span class="form-label-desc">The ERC20 token that payers will send to the processor.</span>
+              </label>
+              <div class="quick-token-buttons" id="quick-payment-tokens">
+                <button type="button" class="chip-btn chip-active" data-token="0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" data-symbol="USDC" data-fee="0">USDC</button>
+                <button type="button" class="chip-btn" data-token="0x4200000000000000000000000000000000000006" data-symbol="WETH" data-fee="500">WETH (0.05% fee)</button>
+                <button type="button" class="chip-btn" data-custom="true">Custom Token</button>
+              </div>
+              <input type="text" id="wizard-payment-token" class="form-input mono" placeholder="0x..." value="0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" required autocomplete="off">
+              <span class="form-hint" id="payment-token-hint">Selected: USDC (0x8335...2913)</span>
+            </div>
+
+            <!-- Pool Fee (if non-USDC) -->
+            <div class="form-group" id="pool-fee-group" style="display:none;">
+              <label for="wizard-pool-fee" class="form-label">
+                Uniswap V3 Pool Fee Tier
+                <span class="form-label-desc">Required to convert non-USDC input token into USDC for stock purchasing.</span>
+              </label>
+              <select id="wizard-pool-fee" class="form-select">
+                <option value="500">500 (0.05% - typical for stable / major pairs)</option>
+                <option value="3000">3000 (0.3% - standard Uniswap fee)</option>
+                <option value="10000">10000 (1.0% - exotic / high volatility pairs)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="wizard-revenue-recipient" class="form-label">
+                Revenue Recipient Address
+                <span class="form-label-desc">Receives the non-treasury portion of payments (100% minus Buy %). Must be an explicit valid address.</span>
+              </label>
+              <div class="input-with-action">
+                <input type="text" id="wizard-revenue-recipient" class="form-input mono" placeholder="0x..." required autocomplete="off">
+                <button type="button" id="use-connected-wallet-btn" class="btn btn-secondary btn-sm">Use Connected Wallet</button>
+              </div>
+              <span class="form-hint">Address that receives remaining revenue after treasury purchases.</span>
+            </div>
+
+            <div class="form-errors" id="wizard-step1-errors" hidden></div>
+          </div>
+
+          <!-- Form Step 2: Verification of Treasury Input Token -->
+          <div class="wizard-pane" id="wizard-pane-2" hidden>
+            <div id="input-token-status-box" class="callout-box"></div>
+
+            <div class="step-summary-box">
+              <h4>Deployment Plan Summary</h4>
+              <div class="detail-row">
+                <span class="detail-label">Treasury ID</span>
+                <span class="detail-val" id="summary-treasury-id">—</span>
+              </div>
+              <div class="detail-row">
+                <span class="detail-label">Treasury Address</span>
+                <span class="detail-val mono">{{ treasury_address }}</span>
+              </div>
+              <div class="detail-row">
+                <span class="detail-label">Processor Payment Token</span>
+                <span class="detail-val mono" id="summary-payment-token">—</span>
+              </div>
+              <div class="detail-row">
+                <span class="detail-label">Revenue Recipient</span>
+                <span class="detail-val mono" id="summary-revenue-recipient">—</span>
+              </div>
+              <div class="detail-row" id="summary-pool-fee-row" style="display:none;">
+                <span class="detail-label">Conversion Pool Fee</span>
+                <span class="detail-val" id="summary-pool-fee">—</span>
+              </div>
+            </div>
+
+            <div class="transaction-pipeline">
+              <div class="pipeline-item" id="pipeline-action-input-token">
+                <div class="pipeline-status-icon" id="status-icon-token">1</div>
+                <div class="pipeline-content">
+                  <strong>Set Treasury Input Token</strong>
+                  <p id="pipeline-token-desc">Align treasury input token with payment token.</p>
+                </div>
+              </div>
+              <div class="pipeline-item" id="pipeline-action-deploy">
+                <div class="pipeline-status-icon" id="status-icon-deploy">2</div>
+                <div class="pipeline-content">
+                  <strong>Deploy CommunityPaymentProcessor</strong>
+                  <p>Deploy contract with constructor arguments to Base.</p>
+                </div>
+              </div>
+              <div class="pipeline-item" id="pipeline-action-register">
+                <div class="pipeline-status-icon" id="status-icon-register">3</div>
+                <div class="pipeline-content">
+                  <strong>Register Processor on Treasury</strong>
+                  <p>Call <code class="code-inline">setTreasuryPaymentProcessor()</code> on Treasury contract.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-errors" id="wizard-step2-errors" hidden></div>
+          </div>
+
+          <!-- Form Step 3: Execution & Live Status -->
+          <div class="wizard-pane" id="wizard-pane-3" hidden>
+            <div class="execution-progress-box">
+              <div class="exec-spinner" id="exec-spinner"></div>
+              <h4 id="exec-status-title">Preparing transactions...</h4>
+              <p id="exec-status-desc">Follow prompts in your wallet.</p>
+              <div class="exec-tx-list" id="exec-tx-list"></div>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <div class="app-modal-footer">
+        <button type="button" class="btn btn-secondary" id="wizard-back-btn" style="display:none;">Back</button>
+        <button type="button" class="btn btn-secondary" data-close-modal id="wizard-cancel-btn">Cancel</button>
+        <button type="button" class="btn btn-primary" id="wizard-next-btn">Next Step</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Configure Treasury (Admin/Creator Settings) -->
+  <div id="modal-configure-treasury" class="app-modal" role="dialog" aria-modal="true" aria-labelledby="modal-config-title" hidden>
+    <div class="app-modal-backdrop" data-close-modal></div>
+    <div class="app-modal-card">
+      <div class="app-modal-header">
+        <div>
+          <h3 id="modal-config-title">Configure Treasury</h3>
+          <span class="modal-header-sub" id="config-treasury-sub">Treasury #—</span>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal aria-label="Close modal">×</button>
+      </div>
+
+      <div class="app-modal-body">
+        <input type="hidden" id="config-treasury-id" value="">
+
+        <div class="config-tabs">
+          <button type="button" class="tab-btn is-active" data-tab="tab-input-token">Input Token</button>
+          <button type="button" class="tab-btn" data-tab="tab-params">Buy % & Slippage</button>
+          <button type="button" class="tab-btn" data-tab="tab-stock">Stock & Feed</button>
+          <button type="button" class="tab-btn" data-tab="tab-admin">Admin</button>
+        </div>
+
+        <!-- Tab 1: Input Token -->
+        <div class="tab-content is-active" id="tab-input-token">
+          <div class="form-group">
+            <label class="form-label" for="cfg-input-token">Input Token Address</label>
+            <input type="text" id="cfg-input-token" class="form-input mono" placeholder="0x... or 0x0 for USDC">
+            <span class="form-hint">USDC uses 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913. Address 0x0 also removes/disables token.</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cfg-input-fee">Uniswap V3 Pool Fee</label>
+            <input type="number" id="cfg-input-fee" class="form-input" placeholder="0 for USDC, 500 for WETH" value="0">
+            <span class="form-hint">Must be 0 for USDC or address 0x0; > 0 for all other tokens.</span>
+          </div>
+          <button type="button" id="cfg-save-input-token-btn" class="btn btn-primary">Update Input Token</button>
+        </div>
+
+        <!-- Tab 2: Buy Percentage & Slippage -->
+        <div class="tab-content" id="tab-params" hidden>
+          <div class="form-group">
+            <label class="form-label" for="cfg-buy-pct">Buy Percentage (1 - 100%)</label>
+            <input type="number" id="cfg-buy-pct" class="form-input" min="1" max="100" value="100">
+            <span class="form-hint">Percentage of incoming payment to allocate toward stock purchases.</span>
+          </div>
+          <button type="button" id="cfg-save-buy-pct-btn" class="btn btn-primary mb-3">Update Buy %</button>
+
+          <div class="form-group">
+            <label class="form-label" for="cfg-slippage">Slippage Bps (max 1000 = 10%)</label>
+            <input type="number" id="cfg-slippage" class="form-input" min="1" max="1000" value="100">
+            <span class="form-hint">100 = 1.00%, 50 = 0.50%. Max allowed is 1000 (10%).</span>
+          </div>
+          <button type="button" id="cfg-save-slippage-btn" class="btn btn-primary">Update Slippage</button>
+        </div>
+
+        <!-- Tab 3: Stock Selection & Price Feed -->
+        <div class="tab-content" id="tab-stock" hidden>
+          <div class="form-group">
+            <label class="form-label" for="cfg-stock-select">Active Tokenized Stock</label>
+            <select id="cfg-stock-select" class="form-select">
+              <option value="0xb200000000000000000000c2e324d24d7eecd1fb">AAPLc — Apple Inc.</option>
+              <option value="0xb20000000000000000000078ee7ce2fe4908108c">NVDAc — NVIDIA Corporation</option>
+              <option value="0xb200000000000000000000ab99cfa739e253872b">MSFTc — Microsoft Corporation</option>
+              <option value="0xb200000000000000000000d9192b6b456483c2e8">AMZNc — Amazon.com, Inc.</option>
+              <option value="0xb2000000000000000000002d0ba3164cc74f58b7">GOOGLc — Alphabet Inc.</option>
+              <option value="0xb2000000000000000000008bc8786b856e61707c">METAc — Meta Platforms, Inc.</option>
+              <option value="0xb2000000000000000000001e800a7f5189430cd0">TSLAc — Tesla, Inc.</option>
+              <option value="0xb200000000000000000000c85a31389d71f3ecfb">COINc — Coinbase Global, Inc.</option>
+            </select>
+            <span class="form-hint">Choose from official Coinbase Tokenized Stocks (B20) on Base.</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cfg-stock-fee">Stock Uniswap Pool Fee</label>
+            <input type="number" id="cfg-stock-fee" class="form-input" placeholder="500, 3000, 10000" value="500">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cfg-price-feed">Chainlink Price Feed Address (USD)</label>
+            <input type="text" id="cfg-price-feed" class="form-input mono" placeholder="0x... (AggregatorV3)">
+            <span class="form-hint" id="cfg-price-feed-hint">AI automatically resolves and caches the official Chainlink AggregatorV3 price feed for the selected stock.</span>
+          </div>
+          <button type="button" id="cfg-save-stock-feed-btn" class="btn btn-primary">Save Active Stock & Price Feed</button>
+        </div>
+
+        <!-- Tab 4: Admin Management -->
+        <div class="tab-content" id="tab-admin" hidden>
+          <div class="form-group">
+            <label class="form-label" for="cfg-admin-addr">Treasury Admin Address</label>
+            <input type="text" id="cfg-admin-addr" class="form-input mono" placeholder="0x... (or 0x0 to clear)">
+            <span class="form-hint">Admins can adjust settings and withdraw. Only the creator can change the admin.</span>
+          </div>
+          <button type="button" id="cfg-save-admin-btn" class="btn btn-primary">Set Admin</button>
+        </div>
+
+        <div class="form-errors" id="config-errors" hidden></div>
+      </div>
+
+      <div class="app-modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal>Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Withdraw Stock -->
+  <div id="modal-withdraw-stock" class="app-modal" role="dialog" aria-modal="true" aria-labelledby="modal-withdraw-title" hidden>
+    <div class="app-modal-backdrop" data-close-modal></div>
+    <div class="app-modal-card">
+      <div class="app-modal-header">
+        <div>
+          <h3 id="modal-withdraw-title">Withdraw Stock</h3>
+          <span class="modal-header-sub" id="withdraw-treasury-sub">Treasury #—</span>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-modal aria-label="Close modal">×</button>
+      </div>
+
+      <div class="app-modal-body">
+        <input type="hidden" id="withdraw-treasury-id" value="">
+
+        <div class="form-group">
+          <label class="form-label" for="withdraw-stock-select">Select Stock</label>
+          <select id="withdraw-stock-select" class="form-select"></select>
+          <span class="form-hint" id="withdraw-available-hint">Available balance: 0</span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="withdraw-amount">Amount to Withdraw</label>
+          <div class="input-with-action">
+            <input type="text" id="withdraw-amount" class="form-input" placeholder="0.0">
+            <button type="button" id="withdraw-max-btn" class="btn btn-secondary btn-sm">Max</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="withdraw-recipient">Recipient Address</label>
+          <div class="input-with-action">
+            <input type="text" id="withdraw-recipient" class="form-input mono" placeholder="0x...">
+            <button type="button" id="withdraw-use-wallet-btn" class="btn btn-secondary btn-sm">Self</button>
+          </div>
+        </div>
+
+        <div class="form-errors" id="withdraw-errors" hidden></div>
+      </div>
+
+      <div class="app-modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
+        <button type="button" id="confirm-withdraw-btn" class="btn btn-primary">Withdraw Stock</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Agent Widget -->
+  <aside id="floating-agent-widget" class="floating-agent-widget" aria-label="Basedchad">
+    <!-- Hover / Nudge Tooltip -->
+    <div id="floating-agent-tooltip" class="floating-agent-tooltip" role="tooltip">
+      <span class="tooltip-text">Need help creating a treasury? Let Basedchad guide you!</span>
+      <button type="button" id="tooltip-dismiss-btn" class="tooltip-dismiss" aria-label="Dismiss tooltip">×</button>
+    </div>
+
+    <!-- Floating Trigger Button -->
+    <button type="button" id="floating-agent-trigger" class="floating-agent-trigger" aria-label="Open Basedchad Assistant" aria-expanded="false" aria-controls="floating-agent-drawer" title="Need help creating a treasury? Let Basedchad guide you!">
+      <div class="agent-avatar-wrapper">
+        <img src="/static/img/basedchad-logo.png" alt="Basedchad" class="agent-avatar-img" />
+        <span class="agent-online-status" aria-hidden="true"></span>
+      </div>
+    </button>
+
+    <!-- Expanded Chat Window / Drawer -->
+    <div id="floating-agent-drawer" class="floating-agent-drawer" role="dialog" aria-modal="false" aria-label="Chat with Basedchad" hidden style="display: none;">
+      <header class="drawer-header">
+        <div class="drawer-header-brand">
+          <div class="drawer-avatar">
+            <img src="/static/img/basedchad-logo.png" alt="Basedchad" />
+            <span class="agent-online-status"></span>
+          </div>
+          <div class="drawer-header-info">
+            <h3 class="drawer-agent-title">Basedchad</h3>
+          </div>
+        </div>
+        <button type="button" id="floating-drawer-close" class="drawer-close-btn" aria-label="Close Assistant">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </header>
+
+      <div class="drawer-body" id="drawer-messages" role="log" aria-live="polite">
+        <div class="drawer-msg drawer-msg-assistant">
+          <div class="drawer-bubble">
+            <p>Hey! I'm <strong>Basedchad</strong>. Need help creating a stock treasury, configuring payment processors, or understanding how revenue is routed into official Coinbase Tokenized Stocks on Base?</p>
+            <p>Ask me anything or choose a quick topic below:</p>
+          </div>
+        </div>
+
+        <div class="drawer-quick-chips" id="drawer-quick-chips">
+          <button type="button" class="drawer-chip" data-query="How do tokenized stock treasuries work on Base?">How do treasuries work?</button>
+          <button type="button" class="drawer-chip" data-query="How do I create a new stock treasury?">How to create a treasury?</button>
+          <button type="button" class="drawer-chip" data-query="How do I set up a CommunityPaymentProcessor?">Setting up a payment processor</button>
+          <button type="button" class="drawer-chip" data-query="How does revenue routing buy tokenized stocks?">How revenue routing works</button>
+        </div>
+      </div>
+
+      <footer class="drawer-footer">
+        <form id="drawer-form" class="drawer-form">
+          <input type="text" id="drawer-input" class="drawer-input" placeholder="Ask Basedchad about treasuries..." autocomplete="off" />
+          <button type="submit" id="drawer-send-btn" class="drawer-send-btn" aria-label="Send message">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </form>
+      </footer>
+    </div>
+  </aside>
+
+  <div id="copy-toast" class="copy-toast" role="status" aria-live="polite">Address copied</div>
+</div>
+
+<script>
+  window.STOCKTALK = window.BASEDCHAD = {
+    chainId: {{ chain_id }},
+    treasuryAddress: {{ treasury_address | tojson }},
+    demoAllowMock: {{ demo_allow_mock | tojson }},
+    privyAppId: {{ privy_app_id | tojson }},
+  };
+</script>
+<script src="/static/js/treasury.js"></script>
+{% endblock %}

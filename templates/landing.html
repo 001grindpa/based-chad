@@ -37,13 +37,9 @@
   <header class="landing-header">
     <div class="header-container">
       <a href="/" class="landing-brand">
-        <img src="/static/img/stocktalk-logo.png" alt="Stocktalk Logo" class="brand-logo" />
-        <span class="brand-name">Stocktalk</span>
+        <img src="/static/img/basedchad-logo.png" alt="Basedchad Logo" class="brand-logo" />
+        <span class="brand-name">Basedchad</span>
       </a>
-      <div class="header-actions">
-        {{ theme_toggle() }}
-        <button id="landing-launch-btn" class="btn btn-primary">Open Stocktalk</button>
-      </div>
     </div>
   </header>
 
@@ -52,19 +48,19 @@
       <div class="hero-content">
         <div class="landing-eyebrow">
           <span class="landing-eyebrow-line"></span>
-          BASE · NON-CUSTODIAL
+          BASE · NON-CUSTODIAL · TOKENIZED STOCKS & TREASURIES
         </div>
         <h1 class="landing-title">
-          Tokenized stocks,<br />
+          Tokenized stocks & treasuries,<br />
           <span>managed on Base.</span>
         </h1>
         <p class="landing-subtitle">
-          A non-custodial assistant for Coinbase Tokenized Stocks and allowlisted Coinbase wraps. Review every transaction and sign it in your wallet.
+          A non-custodial assistant and automated treasury platform for Coinbase Tokenized Stocks and allowlisted wraps on Base. Swap, build baskets, or route community revenue into tokenized equities. Review every transaction and sign it in your wallet.
         </p>
 
         <div class="landing-cta-group">
           <button id="hero-launch-btn" class="btn btn-primary landing-primary-cta">
-            Open Stocktalk
+            Open Basedchad
             <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
           </button>
           <a href="#how-it-works" class="landing-secondary-cta">Explore capabilities <span aria-hidden="true">↓</span></a>
@@ -116,8 +112,56 @@
             <button class="landing-prompt-chip" data-prompt="gift 0.01 AMZN to name.base.eth">“gift 0.01 AMZN to name.base.eth”</button>
           </div>
         </article>
+
+        <article class="landing-capability landing-capability-highlight">
+          <span class="landing-capability-number">05</span>
+          <h3>Stock Treasuries & Payment Processors</h3>
+          <p>Create decentralized stock treasuries on Base to accumulate tokenized equities. Deploy and register <code class="code-inline">CommunityPaymentProcessor</code> contracts to automatically route revenue and buy official Coinbase Tokenized Stocks.</p>
+          <div class="landing-examples">
+            <a href="/treasury" class="landing-prompt-chip landing-treasury-link">Explore Treasury Dashboard →</a>
+          </div>
+        </article>
       </div>
     </section>
   </main>
+
+  <!-- Destination Modal: Go to chat vs Go to treasury -->
+  <div id="landing-destination-modal" class="app-modal" role="dialog" aria-modal="true" aria-labelledby="destination-modal-title" hidden>
+    <div class="app-modal-backdrop" data-close-destination></div>
+    <div class="app-modal-card landing-destination-card">
+      <div class="app-modal-header">
+        <div>
+          <h3 id="destination-modal-title">Welcome to Basedchad</h3>
+          <span class="modal-header-sub">Choose your destination</span>
+        </div>
+        <button type="button" class="modal-close-btn" data-close-destination aria-label="Close window">×</button>
+      </div>
+      <div class="app-modal-body">
+        <div class="destination-options">
+          <a href="/chat?from_landing=1" class="destination-option-btn" id="destination-chat-btn">
+            <div class="destination-icon chat-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            </div>
+            <div class="destination-text">
+              <span class="destination-title">Go to chat</span>
+              <span class="destination-desc">Natural-language DeFi assistant for tokenized stocks, swaps, baskets, liquidity, and lending.</span>
+            </div>
+            <span class="destination-arrow" aria-hidden="true">→</span>
+          </a>
+
+          <a href="/treasury" class="destination-option-btn" id="destination-treasury-btn">
+            <div class="destination-icon treasury-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+            </div>
+            <div class="destination-text">
+              <span class="destination-title">Go to treasury</span>
+              <span class="destination-desc">Create tokenized stock treasuries, track on-chain balances, and deploy payment processors on Base.</span>
+            </div>
+            <span class="destination-arrow" aria-hidden="true">→</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 {% endblock %}

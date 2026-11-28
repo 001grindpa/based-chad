@@ -9,7 +9,6 @@ __pycache__/
 stocks.db
 *.db-journal
 .DS_Store
-/tests
 lib/
 lib/chainlink-brownie-contracts
 lib/forge-std

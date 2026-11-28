@@ -34,6 +34,12 @@ async def _run_chat(
         balances = []
     thread_id = payload.get("thread_id")
     thread_id = thread_id.strip() if isinstance(thread_id, str) else ""
+    extra_text = payload.get("extra_text")
+    if isinstance(extra_text, str) and extra_text.strip():
+        extra_text = extra_text.strip()
+    else:
+        extra_text = None
+
     result = await run_agent(
         db=db,
         message=message,
@@ -41,6 +47,7 @@ async def _run_chat(
         balances=balances,
         thread_id=thread_id or "page-session",
         history=[],
+        extra_text=extra_text,
     )
     return {
         "message": result.get("message") or "",

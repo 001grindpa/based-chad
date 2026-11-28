@@ -1984,7 +1984,7 @@ def fetch_coinbase_tokenized_stocks() -> list[dict]:
         endpoint = url
         if page_token:
             endpoint += f"?page_token={page_token}"
-        req = urllib.request.Request(endpoint, headers={"User-Agent": "Stocktalk/1.0"})
+        req = urllib.request.Request(endpoint, headers={"User-Agent": "Basedchad/1.0"})
         with urllib.request.urlopen(req) as resp:
             data = json.loads(resp.read().decode("utf-8"))
         tokens = data.get("tokens", [])

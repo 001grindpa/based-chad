@@ -57,12 +57,7 @@ function initTheme() {
 
 function initLanding() {
   const ENTERED_KEY = "stocktalk.entered";
-  const APP_URL = "/app?from_landing=1";
-
-  if (localStorage.getItem(ENTERED_KEY) === "1") {
-    window.location.href = APP_URL;
-    return;
-  }
+  const APP_URL = "/chat?from_landing=1";
 
   function launchApp(promptText) {
     localStorage.setItem(ENTERED_KEY, "1");
@@ -72,20 +67,43 @@ function initLanding() {
     window.location.href = APP_URL;
   }
 
-  const launchBtns = [
-    document.getElementById("landing-launch-btn"),
-    document.getElementById("hero-launch-btn"),
-  ];
+  const destinationModal = document.getElementById("landing-destination-modal");
+  const heroLaunchBtn = document.getElementById("hero-launch-btn");
 
-  launchBtns.forEach((btn) => {
-    btn?.addEventListener("click", () => launchApp());
+  heroLaunchBtn?.addEventListener("click", (e) => {
+    e.preventDefault();
+    if (destinationModal) {
+      destinationModal.hidden = false;
+    } else {
+      launchApp();
+    }
   });
 
-  const promptChips = document.querySelectorAll(".landing-prompt-chip");
+  document.querySelectorAll("[data-close-destination]").forEach((el) => {
+    el.addEventListener("click", () => {
+      if (destinationModal) destinationModal.hidden = true;
+    });
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && destinationModal && !destinationModal.hidden) {
+      destinationModal.hidden = true;
+    }
+  });
+
+  const chatBtn = document.getElementById("destination-chat-btn");
+  chatBtn?.addEventListener("click", (e) => {
+    e.preventDefault();
+    launchApp();
+  });
+
+  const promptChips = document.querySelectorAll(".landing-prompt-chip[data-prompt]");
   promptChips.forEach((chip) => {
     chip.addEventListener("click", () => {
       const prompt = chip.getAttribute("data-prompt");
-      launchApp(prompt);
+      if (prompt) {
+        launchApp(prompt);
+      }
     });
   });
 }
@@ -462,12 +480,20 @@ function initIndex() {
 
   function paintWalletButton() {
     if (!walletBtn) return;
+    const networkPill = document.getElementById("network-pill");
     if (!wallet || !signedIn) {
       walletBtn.classList.remove("connected");
       walletBtn.innerHTML = "Connect wallet";
       walletBtn.setAttribute("aria-expanded", "false");
       if (disconnectBtn) disconnectBtn.hidden = true;
-      if (walletCopyPopup) walletCopyPopup.hidden = true;
+      if (walletCopyPopup) {
+        walletCopyPopup.hidden = true;
+        walletCopyPopup.style.display = "none";
+      }
+      if (networkPill) {
+        networkPill.hidden = true;
+        networkPill.style.display = "none";
+      }
       return;
     }
     walletBtn.classList.add("connected");
@@ -480,6 +506,10 @@ function initIndex() {
       : "";
     walletBtn.innerHTML = `${img}<span>${label}</span>`;
     if (disconnectBtn) disconnectBtn.hidden = false;
+    if (networkPill) {
+      networkPill.hidden = false;
+      networkPill.style.display = "inline-flex";
+    }
   }
 
   function reverseNode(address, chainId) {
@@ -1453,17 +1483,22 @@ function initIndex() {
     await setWallet(null);
   }
 
-  walletBtn.addEventListener("click", () => {
+  walletBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
     if (wallet && signedIn) {
       if (walletCopyPopup) {
-        walletCopyPopup.hidden = !walletCopyPopup.hidden;
-        walletBtn.setAttribute("aria-expanded", String(!walletCopyPopup.hidden));
+        const isHidden = walletCopyPopup.hidden;
+        walletCopyPopup.hidden = !isHidden;
+        walletCopyPopup.style.display = isHidden ? "flex" : "none";
+        walletBtn.setAttribute("aria-expanded", String(isHidden));
       }
       return;
     }
     if (walletChoicePopup) {
-      walletChoicePopup.hidden = !walletChoicePopup.hidden;
-      walletBtn.setAttribute("aria-expanded", String(!walletChoicePopup.hidden));
+      const isHidden = walletChoicePopup.hidden;
+      walletChoicePopup.hidden = !isHidden;
+      walletChoicePopup.style.display = isHidden ? "flex" : "none";
+      walletBtn.setAttribute("aria-expanded", String(isHidden));
     }
   });
 
@@ -1502,7 +1537,10 @@ function initIndex() {
     if (!wallet) return;
     try {
       await navigator.clipboard.writeText(wallet);
-      if (walletCopyPopup) walletCopyPopup.hidden = true;
+      if (walletCopyPopup) {
+        walletCopyPopup.hidden = true;
+        walletCopyPopup.style.display = "none";
+      }
       walletBtn?.setAttribute("aria-expanded", "false");
       copyToast?.classList.add("is-visible");
       clearTimeout(copyToastTimer);
@@ -1518,6 +1556,7 @@ function initIndex() {
       !walletBtn.contains(event.target)
     ) {
       walletCopyPopup.hidden = true;
+      walletCopyPopup.style.display = "none";
       walletBtn.setAttribute("aria-expanded", "false");
     }
     if (
@@ -1527,6 +1566,7 @@ function initIndex() {
       !walletBtn.contains(event.target)
     ) {
       walletChoicePopup.hidden = true;
+      walletChoicePopup.style.display = "none";
       walletBtn.setAttribute("aria-expanded", "false");
     }
   });
@@ -3311,7 +3351,10 @@ function initIndex() {
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") {
       closeHistory();
-      if (walletCopyPopup) walletCopyPopup.hidden = true;
+      if (walletCopyPopup) {
+        walletCopyPopup.hidden = true;
+        walletCopyPopup.style.display = "none";
+      }
       walletBtn?.setAttribute("aria-expanded", "false");
     }
   });
