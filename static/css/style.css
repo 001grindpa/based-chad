@@ -1071,6 +1071,12 @@ body.light-theme .network-pill {
   transform: translateX(0);
 }
 
+.copy-toast.is-error {
+  background: #C62828;
+  border-color: #FF6B6B;
+  color: #FFFFFF;
+}
+
 .history-toggle {
   display: none;
   width: 44px;

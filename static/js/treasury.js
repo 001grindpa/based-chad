@@ -238,13 +238,16 @@
   let copyToast;
   let toastTimer = null;
 
-  function showToast(msg) {
+  function showToast(msg, isError = false) {
     if (!copyToast) copyToast = document.getElementById("copy-toast");
     if (!copyToast) return;
     copyToast.textContent = msg;
-    copyToast.classList.add("visible");
+    copyToast.classList.toggle("is-error", isError);
+    copyToast.setAttribute("role", isError ? "alert" : "status");
+    copyToast.setAttribute("aria-live", isError ? "assertive" : "polite");
+    copyToast.classList.add("is-visible");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => copyToast.classList.remove("visible"), 2500);
+    toastTimer = setTimeout(() => copyToast.classList.remove("is-visible"), 2500);
   }
 
   function shortAddr(addr) {
@@ -475,7 +478,9 @@
       }
     } catch (err) {
       console.error("Connection failed:", err);
-      showToast(err.message || "Wallet connection rejected.");
+      const message = err.message || "Wallet connection rejected.";
+      const extensionMissing = /extension not detected|no (compatible )?(evm )?wallet detected|no compatible wallet provider found/i.test(message);
+      showToast(message, extensionMissing);
     }
   }
 

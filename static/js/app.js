@@ -17,6 +17,8 @@ document.addEventListener("DOMContentLoaded", () => {
     initLanding();
   } else if (pageId === "index") {
     initIndex();
+  } else if (pageId === "treasury") {
+    initAttestation();
   }
 });
 
@@ -108,7 +110,7 @@ function initLanding() {
   });
 }
 
-function initIndex() {
+function initAttestation() {
   const ATTESTATION_KEY = "stocktalk.attest.non_us";
   const attestationOverlay = document.getElementById("attestation-overlay");
   const attestationPanel = attestationOverlay?.querySelector(".attestation-panel");
@@ -164,7 +166,10 @@ function initIndex() {
       first.focus();
     }
   });
+}
 
+function initIndex() {
+  initAttestation();
   const BASE_CHAIN_ID = window.STOCKTALK?.chainId || 8453;
   const WALLET_KEY = "stocktalk.wallet";
   const WALLET_PROVIDER_KEY = "stocktalk.walletProvider";
