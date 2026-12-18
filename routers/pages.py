@@ -84,3 +84,33 @@ async def treasury_page(request: Request):
             "chain_id": 8453,
         },
     )
+
+
+@router.get("/checkin")
+async def checkin_page(request: Request):
+    request.session.pop("redirect_to_landing", None)
+    demo = os.getenv("DEMO_ALLOW_MOCK", "0").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+    }
+    privy_app_id = (
+        os.getenv("PRIVY_APP_ID")
+        or os.getenv("NEXT_PUBLIC_PRIVY_APP_ID")
+        or ""
+    ).strip()
+    checkin_address = os.getenv(
+        "CHECK_IN_CONTRACT_ADDRESS",
+        "0x33F77dd293aE85fFf6b245C7AADF908B4EBE8b1e",
+    ).strip()
+    return templates.TemplateResponse(
+        request=request,
+        name="checkin.html",
+        context={
+            "page_id": "checkin",
+            "demo_allow_mock": demo,
+            "privy_app_id": privy_app_id,
+            "checkin_address": checkin_address,
+            "chain_id": 8453,
+        },
+    )

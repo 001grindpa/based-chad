@@ -1,0 +1,139 @@
+{% extends "layout.html" %}
+
+{% block body %}
+<div class="checkin-page">
+  <header class="chat-topbar checkin-topbar">
+    <div class="topbar-left">
+      <a href="/" class="topbar-brand" title="Return to Landing Page">
+        <img src="/static/img/basedchad-logo.png" alt="Basedchad Logo" class="topbar-logo" />
+        <span class="topbar-title">Basedchad</span>
+      </a>
+      <span class="topbar-badge">Daily Check-in</span>
+    </div>
+
+    <div class="topbar-right">
+      <a href="/app?from_landing=1" class="btn btn-secondary topbar-chat-btn">Open Chat</a>
+      <a href="/treasury" class="btn btn-secondary topbar-treasury-btn">Open Treasury</a>
+      {{ theme_toggle() }}
+
+      <div class="wallet-controls">
+        <span id="network-pill" class="network-pill" hidden style="display:none;"><span class="base-dot"></span> Base Mainnet</span>
+        <button id="wallet-btn" type="button" class="wallet-btn" aria-haspopup="true" aria-expanded="false">Connect wallet</button>
+        <div id="wallet-choice-popup" class="wallet-choice-popup" role="dialog" aria-label="Connect wallet" hidden>
+          <div class="privy-modal-header">
+            <span class="privy-modal-title">Select Wallet</span>
+            <button id="privy-close-btn" type="button" class="privy-close-btn" aria-label="Close connection modal">×</button>
+          </div>
+          <div class="privy-wallet-options">
+            <button id="connect-coinbase-wallet" type="button" class="privy-wallet-option" data-wallet="coinbase">
+              <img src="/static/img/coinbase.svg" class="wallet-option-icon" alt="" aria-hidden="true" width="28" height="28">
+              <div class="wallet-option-text"><span class="wallet-option-name">Coinbase Wallet</span><span class="wallet-option-badge">Base native</span></div>
+            </button>
+            <button id="connect-metamask-wallet" type="button" class="privy-wallet-option" data-wallet="metamask">
+              <img src="/static/img/metamask.svg" class="wallet-option-icon" alt="" aria-hidden="true" width="28" height="28">
+              <div class="wallet-option-text"><span class="wallet-option-name">MetaMask</span><span class="wallet-option-sub">EVM browser wallet</span></div>
+            </button>
+            <button id="connect-okx-wallet" type="button" class="privy-wallet-option" data-wallet="okx">
+              <img src="/static/img/okx.svg" class="wallet-option-icon" alt="" aria-hidden="true" width="28" height="28">
+              <div class="wallet-option-text"><span class="wallet-option-name">OKX Wallet</span><span class="wallet-option-sub">OKX Web3 wallet</span></div>
+            </button>
+            <button id="connect-other-wallet" type="button" class="privy-wallet-option" data-wallet="other">
+              <img src="/static/img/wallet-other.svg" class="wallet-option-icon" alt="" aria-hidden="true" width="28" height="28">
+              <div class="wallet-option-text"><span class="wallet-option-name">Other browser wallet</span><span class="wallet-option-sub">Rainbow, Rabby, etc.</span></div>
+            </button>
+          </div>
+        </div>
+        <div id="wallet-copy-popup" class="wallet-copy-popup" role="menu" hidden>
+          <button id="copy-wallet-address" type="button" aria-label="Copy wallet address" title="Copy wallet address">
+            <svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span>Copy Address</span>
+          </button>
+          <button id="disconnect-btn" type="button" class="disconnect-btn" role="menuitem">
+            <svg viewBox="0 0 24 24" aria-hidden="true" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <span>Disconnect</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div id="checkin-alerts" class="checkin-alerts" aria-live="assertive"></div>
+
+  <main class="checkin-container">
+    <section class="checkin-hero">
+      <div>
+        <span class="checkin-eyebrow"><span class="base-dot"></span> Your daily onchain ritual</span>
+        <h1>Daily Check-in</h1>
+        <p>Check in, build your streak, and show up consistently—one deliberate move at a time.</p>
+      </div>
+      <a href="https://basescan.org/address/{{ checkin_address }}" target="_blank" rel="noopener" class="checkin-contract-link">
+        <span>Contract</span>
+        <strong>{{ checkin_address[:6] }}...{{ checkin_address[-4:] }}</strong>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg>
+      </a>
+    </section>
+
+    <section class="checkin-grid" aria-label="Daily check-in dashboard">
+      <article class="checkin-main-card">
+        <div class="checkin-status-head">
+          <span id="checkin-status-label" class="checkin-status-label">Connect to check in</span>
+          <span id="checkin-date" class="checkin-date"></span>
+        </div>
+
+        <button id="checkin-btn" class="checkin-button" type="button" disabled>
+          <span class="checkin-button-ring">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6L9 17l-5-5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span id="checkin-button-title">Connect wallet</span>
+          <small id="checkin-button-subtitle">A single transaction on Base</small>
+        </button>
+
+        <div id="tx-status" class="checkin-tx-status" hidden>
+          <span class="checkin-spinner" aria-hidden="true"></span>
+          <div><strong id="tx-status-title">Transaction pending</strong><a id="tx-status-link" href="#" target="_blank" rel="noopener" hidden>View on BaseScan</a></div>
+        </div>
+
+        <div class="checkin-week" id="checkin-week" aria-label="Recent UTC day status"></div>
+      </article>
+
+      <aside class="checkin-stats">
+        <article class="checkin-stat-card featured">
+          <div class="checkin-stat-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2s1 4-2 7c-2.5 2.5-1.5 5-1.5 5S7 12.5 7 9C4.5 11 3 13.5 3 16a9 9 0 0018 0c0-5-4-8-8-14z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+          </div>
+          <div><span>Current streak</span><strong id="current-streak">—</strong><small id="streak-caption">days</small></div>
+        </article>
+        <article class="checkin-stat-card">
+          <div class="checkin-stat-icon blue">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v3M16 3v3M4 9h16M5 5h14a1 1 0 011 1v14H4V6a1 1 0 011-1z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+          </div>
+          <div><span>Total check-ins</span><strong id="total-checkins">—</strong><small>all time</small></div>
+        </article>
+        <article class="checkin-stat-card">
+          <div class="checkin-stat-icon purple">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+          </div>
+          <div><span>Longest streak</span><strong id="longest-streak">—</strong><small>personal best</small></div>
+        </article>
+      </aside>
+    </section>
+
+    <section class="checkin-info-bar">
+      <div><span class="checkin-info-dot"></span><strong>UTC daily window</strong><p id="checkin-window">A new day starts at 00:00 UTC</p></div>
+      <div><strong id="checkin-users">—</strong><span>total participants</span></div>
+    </section>
+  </main>
+</div>
+
+<div id="copy-toast" class="copy-toast" role="status" aria-live="polite">Address copied</div>
+
+<script>
+  window.STOCKTALK = window.BASEDCHAD = {
+    chainId: {{ chain_id }},
+    checkinAddress: {{ checkin_address | tojson }},
+    demoAllowMock: {{ demo_allow_mock | tojson }},
+    privyAppId: {{ privy_app_id | tojson }},
+  };
+</script>
+<script src="/static/js/checkin.js"></script>
+{% endblock %}
